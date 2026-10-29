@@ -1,0 +1,21 @@
+# Environment and caches
+.venv/
+__pycache__/
+*.pyc
+
+# Data: never redistribute (see README, Data section)
+data_cache/
+hasil/
+ip_db/
+pustaka/
+*.zip
+*.pkl
+*.xlsx
+*.las
+*.LAS
+*.pdf
+
+# Working notes and exploratory scripts not part of the pipeline
+scratchpad/
+.claude/
+*.log
