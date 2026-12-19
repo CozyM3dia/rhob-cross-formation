@@ -15,7 +15,7 @@ python 02_eksperimen.py primer  # primary experiment
 python 03_statistik.py primer   # hypothesis tests
 ```
 
-Scripts `12_gambar_naskah.py` and `13_sensitivitas_hierarkis.py` only read existing outputs in `hasil/`, so run `01`–`07` first.
+Scripts `12_gambar_naskah.py`–`17_gambar_validasi.py` only read existing outputs in `hasil/`, so run `01`–`07` first.
 
 ## Data
 
@@ -44,8 +44,13 @@ The generated folders `data_cache/` and `hasil/` are created locally and are exc
 | 11 | `11_tambahan_eksploratif.py` | Exploratory extras |
 | 12 | `12_gambar_naskah.py` | Manuscript figures F1–F10 |
 | 13 | `13_sensitivitas_hierarkis.py` | Post hoc hierarchical CI for confirmation set |
+| 14 | `14_relasi_eksploratif.py` | Exploratory relationship checks |
+| 15 | `15_ringkasan_praktis.py` | Error budget and paired cross-formation contrasts (Tables 2–3, 20 km cluster bootstrap) |
+| 16 | `16_validasi_naif_vs_spasial.py` | Validation ladder comparison (random rows, LOWO, cluster, cross-formation) |
+| 17 | `17_gambar_validasi.py` | Validation ladder figure (`F13_tangga_validasi`, Figure 3 in v6) |
+| 18 | `18_bangun_naskah_v6.py` | Build `MANUSKRIP_JURNAL2_v6.docx` |
 
-Core modules: `j2lib.py` (data, QC, clustering, metrics) and `j2models.py` (Gardner, Ridge, HGB, RF, MLP, PI-A, PI-B).
+Core modules: `j2lib.py` (data, QC, clustering, metrics) and `j2models.py` (Gardner, Ridge, HGB, RF, MLP, PI-A, PI-B). The 313 Kansas KGS well identifiers used in step 8 are listed in `Supplementary_S1_KGS_Well_IDs.csv`.
 
 ## Reproducibility
 
@@ -57,4 +62,4 @@ Code: MIT (see `LICENSE`). Data are governed by their own licenses, listed above
 
 ## Citation
 
-[isi: citation text after the manuscript is accepted; add DOI of the archived release]
+Repository: https://github.com/CozyM3dia/rhob-cross-formation (MIT license). Citation details and the Zenodo archival DOI will be added after release and manuscript acceptance.

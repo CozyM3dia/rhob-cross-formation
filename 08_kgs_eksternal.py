@@ -104,7 +104,7 @@ def main():
         y = te.RHOB.to_numpy()
         for k in kinds:
             rows.append({"well": te.WELL.iloc[0], "model": k, "mode": "cross_basin", "n": len(te), **L.metrics(y, fits[k](te))})
-    # within-Kansas leave-one-well-out reference (cap 2000 rows/well)
+    # within-Kansas 5-fold well-disjoint reference (cap 500 rows/well)
     allw = pd.concat(wells)
     folds = {w.WELL.iloc[0]: i % 5 for i, w in enumerate(wells)}
     allw["fold"] = allw.WELL.map(folds)

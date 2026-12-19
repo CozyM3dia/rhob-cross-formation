@@ -228,9 +228,9 @@ def fig_f3():
         RINGKASAN[f"f3_konf_{m}"] = [round(med, 4), round(lo, 4), round(hi, 4)]
     fig, axes = plt.subplots(3, 1, figsize=(3.5, 4.9), sharex=True, layout="constrained")
     panels = [
-        ("Primary: 35 units, registered (Sognefjord exploratory)", primer, OI["blue"]),
-        ("Broad: 281 units, registered replication", broad, OI["sky"]),
-        ("Confirmation: 71 units, 19 wells, 07 output (registered)", konf, OI["vermil"]),
+        ("Primary: 35 units (Sognefjord exploratory)", primer, OI["blue"]),
+        ("Broad: 281 units", broad, OI["sky"]),
+        ("Confirmation: 71 units, 19 wells", konf, OI["vermil"]),
     ]
     for ax, (title, rows, col) in zip(axes, panels):
         y = np.arange(len(rows))[::-1]
