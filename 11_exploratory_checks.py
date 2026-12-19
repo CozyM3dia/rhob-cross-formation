@@ -7,8 +7,8 @@ import pandas as pd
 from joblib import Parallel, delayed
 from sklearn.model_selection import GroupKFold
 
-import j2lib as L
-import j2models as M
+import rhob_lib as L
+import rhob_models as M
 import zipfile
 
 PRIMARY = ["Sognefjord Fm.", "Statfjord Fm."]
@@ -70,7 +70,7 @@ def main():
     df = df.merge(rd, on=["WELL", "DEPTH_MD", "FORMATION"], how="left")
     df["LRDEP"] = np.log10(df.RDEP.clip(lower=0.05))
     df = df.dropna(subset=["LRDEP"])
-    av = pd.read_csv(L.OUT / "ketersediaan_sumur_qc.csv")
+    av = pd.read_csv(L.OUT / "well_availability_qc.csv")
     jobs = []
     for tf in PRIMARY:
         other = [f for f in PRIMARY if f != tf][0]
@@ -79,8 +79,8 @@ def main():
     out = Parallel(n_jobs=4)(delayed(fold)(df, *j) for j in jobs)
     f = pd.DataFrame([r for a, _ in out for r in a])
     c = pd.DataFrame([r for _, b in out for r in b])
-    f.to_csv(L.OUT / "eksploratif_featureset.csv", index=False)
-    c.to_csv(L.OUT / "eksploratif_conformal.csv", index=False)
+    f.to_csv(L.OUT / "exploratory_featureset.csv", index=False)
+    c.to_csv(L.OUT / "exploratory_conformal.csv", index=False)
     pd.set_option("display.width", 200)
     print(f.pivot_table(index=["mode", "featset"], columns="model", values="mae", aggfunc="mean").round(4).to_string())
     print()

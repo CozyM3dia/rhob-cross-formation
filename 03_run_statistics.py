@@ -1,20 +1,20 @@
-"""Hypothesis tests from per-well metrics. Usage: 03_statistik.py primer|luas"""
+"""Hypothesis tests from per-well metrics. Usage: 03_run_statistics.py primary|broad"""
 import sys
 
 import numpy as np
 import pandas as pd
 from scipy import stats
 
-import j2lib as L
+import rhob_lib as L
 
 MODE = sys.argv[1]
 DELTA = 0.005
 RNG = np.random.default_rng(12345)
 B = 2000
 
-m = pd.read_csv(L.OUT / f"metrik_{MODE}.csv")
+m = pd.read_csv(L.OUT / f"metrics_{MODE}.csv")
 m["mode"] = np.where(m.source == "within", "within", "cross")
-if MODE == "luas":
+if MODE == "broad":
     m["model"] = m.model.replace({"pi_a_rm2.65_lam0.1": "pi_a_lam0.1", "pi_a_rm2.65_lam1": "pi_a_lam1", "pi_a_rm2.65_lam10": "pi_a_lam10"})
 key = ["target_form", "cluster", "well"]
 
@@ -72,7 +72,7 @@ for mod in ["hgb", "rf", "mlp"]:
         if r:
             rows.append(r)
 # H3/H4: physics prior vs MLP
-if MODE == "primer":
+if MODE == "primary":
     for a in ["pi_a_sel", "pi_b_sel"]:
         for sub in ("within", "cross"):
             r = contrast(f"{'H3' if sub == 'within' else 'H4'} {a}-mlp", a, "mlp", sub)
@@ -108,7 +108,7 @@ if len(main):
         run = max(run, min(1.0, (k - i) * p))
         holm[idx] = run
     res.loc[main.index, "holm_p"] = pd.Series(holm)
-res.to_csv(L.OUT / f"hipotesis_{MODE}.csv", index=False)
+res.to_csv(L.OUT / f"hypotheses_{MODE}.csv", index=False)
 
 # H6: input-only shift score vs degradation
 sa = m[m["mode"] == "cross"].groupby(key).shift_auc.first().rename("auc_cross")
@@ -137,7 +137,7 @@ pd.DataFrame(h6).to_csv(L.OUT / f"h6_shift_{MODE}.csv", index=False)
 
 # Summary tables
 summ = m.groupby(["mode", "model"]).mae.agg(["mean", "median", "std", "count"]).round(4)
-summ.to_csv(L.OUT / f"ringkasan_mae_{MODE}.csv")
+summ.to_csv(L.OUT / f"summary_mae_{MODE}.csv")
 print(summ.to_string())
 print()
 pd.set_option("display.width", 250)

@@ -1,4 +1,4 @@
-"""Main experiment (PROTOKOL_BEKU.md). Modes: primer | luas. Writes per-well metrics (+ predictions for primer)."""
+"""Main experiment (FROZEN_PROTOCOL.md). Modes: primary | broad. Writes per-well metrics (+ predictions for primary)."""
 import sys
 import time
 
@@ -9,14 +9,14 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import GroupKFold, cross_val_predict
 
-import j2lib as L
-import j2models as M
+import rhob_lib as L
+import rhob_models as M
 
 MODE = sys.argv[1]
 PRIMARY = ["Sognefjord Fm.", "Statfjord Fm."]
 LAMBDAS = [0.0, 0.1, 1.0, 10.0]
 RHO_M = [2.55, 2.65, 2.75, 2.85]
-N_SEEDS = 3 if MODE == "primer" else 1
+N_SEEDS = 3 if MODE == "primary" else 1
 
 
 def load():
@@ -79,7 +79,7 @@ def one_fold(df, target_form, source, cluster):
             for k, fn in enumerate(fn_by_seed):
                 p = fn(te)
                 ms.append(L.metrics(y, p))
-                if k == 0 and MODE == "primer":
+                if k == 0 and MODE == "primary":
                     preds.append(pd.DataFrame({"WELL": w, "DEPTH_MD": te.DEPTH_MD.to_numpy(), "model": name, "target_form": target_form, "source": source, "rho_obs": y, "rho_pred": p}))
             rows.append({"target_form": target_form, "source": source, "cluster": int(cluster), "well": w, "model": name, "n_test": len(te), **{k: float(np.mean([m[k] for m in ms])) for k in ("mae", "rmse", "bias", "r2")}, "mae_sd_seed": float(np.std([m["mae"] for m in ms]))})
 
@@ -90,7 +90,7 @@ def one_fold(df, target_form, source, cluster):
     mlp_fns = [M.fit_mlp(tr, None, 0.0, seed=s) for s in range(N_SEEDS)]
     record("mlp", mlp_fns)
 
-    if MODE == "primer":
+    if MODE == "primary":
         calib = M.CalibratedLine(tr)
         lineB = calib(tr)
         selA, scoreA = inner_select(tr, "A")
@@ -118,15 +118,15 @@ def one_fold(df, target_form, source, cluster):
                 r["n_train"] = len(tr)
                 r["train_wells"] = tr.WELL.nunique()
     print(f"fold {MODE} {target_form} <- {source} cl{cluster} wells={len(test_wells)} train={len(tr)} {time.time()-t0:.0f}s", flush=True)
-    return rows, (pd.concat(preds) if preds and MODE == "primer" else pd.DataFrame()), sel_rows
+    return rows, (pd.concat(preds) if preds and MODE == "primary" else pd.DataFrame()), sel_rows
 
 
 def main():
     df = load()
     L.OUT.mkdir(exist_ok=True)
-    av = pd.read_csv(L.OUT / "ketersediaan_sumur_qc.csv")
+    av = pd.read_csv(L.OUT / "well_availability_qc.csv")
     jobs = []
-    if MODE == "primer":
+    if MODE == "primary":
         for tf in PRIMARY:
             other = [f for f in PRIMARY if f != tf][0]
             wells = av[(av.FORMATION == tf) & (av.n_qc >= 500)]
@@ -151,11 +151,11 @@ def main():
         sels += s
         if len(p):
             preds.append(p)
-    pd.DataFrame(rows).to_csv(L.OUT / f"metrik_{MODE}.csv", index=False)
+    pd.DataFrame(rows).to_csv(L.OUT / f"metrics_{MODE}.csv", index=False)
     if sels:
-        pd.DataFrame(sels).to_csv(L.OUT / f"lambda_terpilih_{MODE}.csv", index=False)
+        pd.DataFrame(sels).to_csv(L.OUT / f"selected_lambda_{MODE}.csv", index=False)
     if preds:
-        pd.concat(preds).to_pickle(L.OUT / f"prediksi_{MODE}.pkl")
+        pd.concat(preds).to_pickle(L.OUT / f"predictions_{MODE}.pkl")
     print("done", len(rows), "rows")
 
 

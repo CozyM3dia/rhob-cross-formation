@@ -5,7 +5,7 @@ import torch
 from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
 from sklearn.linear_model import LinearRegression, Ridge
 
-from j2lib import FEATS, TARGET
+from rhob_lib import FEATS, TARGET
 
 torch.set_num_threads(1)
 

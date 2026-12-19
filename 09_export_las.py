@@ -8,12 +8,12 @@ import lasio
 import numpy as np
 import pandas as pd
 
-import j2lib as L
+import rhob_lib as L
 
 MODELS = {"ridge": "RHOB_RDG", "hgb": "RHOB_HGB", "mlp": "RHOB_MLP", "pi_a_sel": "RHOB_PIA"}
-pred = pd.read_pickle(L.OUT / "prediksi_primer.pkl")
+pred = pd.read_pickle(L.OUT / "predictions_primary.pkl")
 dev = pd.read_pickle(L.CACHE / "dev.pkl")
-dest = L.OUT / "las_ekspor"
+dest = L.OUT / "las_export"
 dest.mkdir(exist_ok=True)
 n = 0
 for (well, tf, src), g in pred[pred.model.isin(MODELS)].groupby(["WELL", "target_form", "source"]):

@@ -8,7 +8,7 @@ import re
 import numpy as np
 import pandas as pd
 
-import j2lib as L
+import rhob_lib as L
 
 GRID = np.arange(-8.0, 8.01, 0.25)
 RHO_F = 1.0
@@ -68,8 +68,8 @@ for key, lg in dev.groupby("key"):
     out.append({"well": lg.WELL.iloc[0], "key": key, "core_unique_depths": len(md), "duplicates_averaged": n_dup, "phi_unit_pct_assumed": pct, "s_star_m": s_star, "s_ci_lo": float(lo), "s_ci_hi": float(hi), "corr_at_s_star": cmax, "corr_at_0": float(cur[np.where(GRID == 0.0)[0][0]]), "corr_median_grid": float(np.nanmedian(cur)), "edge_of_grid": edge, "identifiable": ident})
     curves[lg.WELL.iloc[0]] = cur
 res = pd.DataFrame(out).sort_values("corr_at_s_star", ascending=False)
-res.to_csv(L.OUT / "core_shift_per_sumur.csv", index=False)
-pd.DataFrame(curves, index=GRID).to_csv(L.OUT / "core_shift_kurva.csv")
+res.to_csv(L.OUT / "core_shift_per_well.csv", index=False)
+pd.DataFrame(curves, index=GRID).to_csv(L.OUT / "core_shift_curves.csv")
 pd.to_pickle(core_tables, L.CACHE / "core_clean.pkl")
 pd.set_option("display.width", 250)
 print(res.round(3).to_string())

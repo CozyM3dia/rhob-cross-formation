@@ -1,23 +1,23 @@
 """Post hoc sensitivity: confirmation H1 CIs with hierarchical bootstrap (spatial cluster then unit).
 
-Not part of the frozen protocol. Reads only hasil/metrik_konfirmatori.csv and test-well
-coordinates from data_cache/ without rerunning models. The bootstrap matches 03_statistik.py
+Not part of the frozen protocol. Reads only results/metrics_confirmation.csv and test-well
+coordinates from data_cache/ without rerunning models. The bootstrap matches 03_run_statistics.py
 (boot_ci): resample (formation, spatial cluster) groups, then resample values within each
-group (B=2000, seed=12345). Reference comparison: unit-level CI from 07_konfirmatori.py
-(seed=99), read from hipotesis_konfirmatori.txt.
+group (B=2000, seed=12345). Reference comparison: unit-level CI from 07_confirmatory_run.py
+(seed=99), read from hypotheses_confirmation.txt.
 """
 import re
 
 import numpy as np
 import pandas as pd
 
-import j2lib as L
+import rhob_lib as L
 
 B = 2000
 RNG = np.random.default_rng(12345)
 H = L.OUT
 
-mk = pd.read_csv(H / "metrik_konfirmatori.csv")
+mk = pd.read_csv(H / "metrics_confirmation.csv")
 key = ["set", "well", "form"]
 
 # Test-well coordinates: same test set as script 07 (QC-passing, no well-name overlap with dev).
@@ -37,7 +37,7 @@ print(f"test wells {len(used)}, spatial clusters {len(set(cl.values()))} (thresh
 
 
 def boot_ci(d):
-    """Matches 03_statistik.boot_ci: resample (formation, cluster) groups then values inside."""
+    """Matches 03_run_statistics.boot_ci: resample (formation, cluster) groups then values inside."""
     grp = {k: v for k, v in d.groupby(["form", "cluster"])["diff"]}
     keys = list(grp)
     out = np.empty(B)
@@ -51,7 +51,7 @@ def boot_ci(d):
 # Script 07 bounds (flat, per unit) for comparison.
 pat = re.compile(r"H1 (\w+): n=(\d+) median\(cross-within\)=(-?[\d.]+) CI\[(-?[\d.]+),(-?[\d.]+)\]")
 flat = {}
-for line in open(H / "hipotesis_konfirmatori.txt", encoding="utf-8"):
+for line in open(H / "hypotheses_confirmation.txt", encoding="utf-8"):
     m = pat.match(line)
     if m:
         flat[m.group(1)] = (float(m.group(3)), float(m.group(4)), float(m.group(5)))
@@ -72,5 +72,5 @@ for model in ("ridge", "hgb", "rf", "mlp"):
                  "ci_hier_lo": round(lo, 4), "ci_hier_hi": round(hi, 4)})
 
 out = pd.DataFrame(rows)
-out.to_csv(H / "sensitivitas_hierarkis_konfirmatori.csv", index=False)
+out.to_csv(H / "hierarchical_ci_confirmation.csv", index=False)
 print(out.to_string(index=False))

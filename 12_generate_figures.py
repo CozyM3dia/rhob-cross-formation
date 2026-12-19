@@ -1,8 +1,8 @@
 """Manuscript figures (F1-F10) for cross-formation RHOB reconstruction.
 
-Reads only existing outputs in hasil/ and cached pickles in data_cache/. Does not rerun
-experiments, models, or statistical tests. Outputs: hasil/gambar_naskah/F*.png (300 dpi),
-F*.pdf, and ringkasan_gambar.json (sample counts and numbers cited in captions).
+Reads only existing outputs in results/ and cached pickles in data_cache/. Does not rerun
+experiments, models, or statistical tests. Outputs: results/figures/F*.png (300 dpi),
+F*.pdf, and figure_summary.json (sample counts and numbers cited in captions).
 
 English labels, Okabe-Ito palette. Status of each figure (registered/exploratory) is noted in its caption.
 """
@@ -20,9 +20,9 @@ from matplotlib.patches import Circle, Patch  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-H = os.path.join(BASE, "hasil")
+H = os.path.join(BASE, "results")
 DC = os.path.join(BASE, "data_cache")
-OUT = os.path.join(H, "gambar_naskah")
+OUT = os.path.join(H, "figures")
 os.makedirs(OUT, exist_ok=True)
 
 OI = {
@@ -43,7 +43,7 @@ plt.rcParams.update({
     "pdf.fonttype": 42, "savefig.dpi": 300,
 })
 
-RINGKASAN = {}
+SUMMARY = {}
 
 
 def save(fig, name):
@@ -66,24 +66,24 @@ def box(ax, data, pos, color, width=0.32):
 
 
 # ---------- data ----------
-mp = pd.read_csv(f"{H}/metrik_primer.csv")
+mp = pd.read_csv(f"{H}/metrics_primary.csv")
 mp["cross"] = mp["source"] != "within"
-hp = pd.read_csv(f"{H}/hipotesis_primer.csv")
-hl = pd.read_csv(f"{H}/hipotesis_luas.csv")
-mk = pd.read_csv(f"{H}/metrik_konfirmatori.csv")
-h6 = pd.read_csv(f"{H}/h6_shift_primer.csv")
+hp = pd.read_csv(f"{H}/hypotheses_primary.csv")
+hl = pd.read_csv(f"{H}/hypotheses_broad.csv")
+mk = pd.read_csv(f"{H}/metrics_confirmation.csv")
+h6 = pd.read_csv(f"{H}/h6_shift_primary.csv")
 se = pd.read_csv(f"{H}/sample_efficiency.csv")
-kan = pd.read_csv(f"{H}/metrik_kansas.csv")
-dn = pd.read_csv(f"{H}/dampak_net_reservoir.csv")
-cs = pd.read_csv(f"{H}/core_shift_per_sumur.csv")
-ec = pd.read_csv(f"{H}/eksploratif_conformal.csv")
-ket = pd.read_csv(f"{H}/ketersediaan_sumur_qc.csv")
+kan = pd.read_csv(f"{H}/metrics_kansas.csv")
+dn = pd.read_csv(f"{H}/net_reservoir_impact.csv")
+cs = pd.read_csv(f"{H}/core_shift_per_well.csv")
+ec = pd.read_csv(f"{H}/exploratory_conformal.csv")
+avail = pd.read_csv(f"{H}/well_availability_qc.csv")
 
 units = mp[["target_form", "well"]].drop_duplicates()
 assert len(units) == 35, len(units)
-RINGKASAN["primer_units"] = len(units)
-RINGKASAN["primer_wells"] = int(mp["well"].nunique())
-RINGKASAN["primer_units_per_form"] = units["target_form"].value_counts().to_dict()
+SUMMARY["primary_units"] = len(units)
+SUMMARY["primary_wells"] = int(mp["well"].nunique())
+SUMMARY["primary_units_per_form"] = units["target_form"].value_counts().to_dict()
 
 
 def paired_mae(model):
@@ -102,12 +102,12 @@ def fig_f1():
     lb = pd.read_pickle(f"{DC}/leaderboard.pkl")[["WELL", "X_LOC", "Y_LOC"]].drop_duplicates("WELL")
     hd = pd.read_pickle(f"{DC}/hidden.pkl")[["WELL", "X_LOC", "Y_LOC"]].drop_duplicates("WELL")
     test = pd.concat([lb, hd]).drop_duplicates("WELL")
-    RINGKASAN["f1_force_train_wells"] = int(len(dev))
-    RINGKASAN["f1_test_wells_lb_hidden"] = int(len(test))
-    # 25/11-24 appears in leaderboard/hidden but has no unit passing 07_konfirmatori
+    SUMMARY["f1_force_train_wells"] = int(len(dev))
+    SUMMARY["f1_test_wells_lb_hidden"] = int(len(test))
+    # 25/11-24 appears in leaderboard/hidden but has no unit passing 07_confirmatory_run
     test = test[test["WELL"].isin(mk["well"].unique())]
-    RINGKASAN["f1_test_wells_used_konf"] = int(len(test))
-    prim = ket.merge(units, left_on=["FORMATION", "WELL"], right_on=["target_form", "well"])
+    SUMMARY["f1_test_wells_used_conf"] = int(len(test))
+    prim = avail.merge(units, left_on=["FORMATION", "WELL"], right_on=["target_form", "well"])
     assert len(prim) == 35, len(prim)
 
     fig = plt.figure(figsize=(7.2, 4.2), layout="constrained")
@@ -135,7 +135,7 @@ def fig_f1():
     ax.legend(handles=handles, loc="center left", bbox_to_anchor=(1.04, 0.5), ncol=1, frameon=False)
     ax.set_title("(a) Well locations and primary targets")
 
-    # (b) skema split: sketch, not to scale
+    # (b) split scheme: sketch, not to scale
     axb = fig.add_subplot(gs[0, 1])
     rng = np.random.default_rng(SEED)
     axb.add_patch(Circle((0, 0), 1.0, fill=False, ls="--", lw=0.9, color="black"))
@@ -161,7 +161,7 @@ def fig_f1():
     ]
     axb.legend(handles=handles_b, loc="lower center", bbox_to_anchor=(0.5, -0.22), frameon=False, ncol=1)
     axb.set_title("(b) Split scheme (sketch, not to scale)")
-    save(fig, "F1_peta_split")
+    save(fig, "F1_well_map_split")
 
 
 # ---------- F2: MAE within vs cross, per model and formation ----------
@@ -186,7 +186,7 @@ def fig_f2():
         w, c = paired_mae(m)
         dlt = (c - w).to_numpy()
         box(ax, dlt, i, OI["grey"])
-        RINGKASAN[f"f2_median_diff_{m}"] = round(float(np.median(dlt)), 4)
+        SUMMARY[f"f2_median_diff_{m}"] = round(float(np.median(dlt)), 4)
     ax.axhline(0, color="black", lw=0.6, ls=":")
     ax.set_xticks(range(len(MODELS)), [lab for _, lab in MODELS], rotation=30, ha="right")
     ax.set_ylabel("Δ MAE, cross − within (g/cm³)")
@@ -194,11 +194,11 @@ def fig_f2():
     handles = [Patch(facecolor=C_WITHIN, alpha=0.4, label="Within formation"),
                Patch(facecolor=C_CROSS, alpha=0.4, label="Cross formation")]
     fig.legend(handles=handles, loc="outside upper right", frameon=False, ncol=2)
-    save(fig, "F2_mae_dalam_lintas")
+    save(fig, "F2_mae_within_cross")
 
 
 # ---------- F3: forest plot H1 (3 evidence sets) ----------
-def h1_primer_or_luas(df):
+def h1_primary_or_broad(df):
     r = df[(df["contrast"] == "H1 cross-within") & (df["subset"] == "paired")]
     out = []
     for m in ["ridge", "hgb", "rf", "mlp"]:
@@ -207,30 +207,30 @@ def h1_primer_or_luas(df):
     return out
 
 
-def konf_h1(model):
-    # Values read directly from 07_konfirmatori.py output (not recomputed).
+def conf_h1(model):
+    # Values read directly from 07_confirmatory_run.py output (not recomputed).
     pat = re.compile(rf"H1 {model}: n=(\d+) median\(cross-within\)=(-?[\d.]+) CI\[(-?[\d.]+),(-?[\d.]+)\]")
-    for line in open(os.path.join(H, "hipotesis_konfirmatori.txt"), encoding="utf-8"):
+    for line in open(os.path.join(H, "hypotheses_confirmation.txt"), encoding="utf-8"):
         m = pat.match(line)
         if m:
             assert int(m.group(1)) == 71, (model, m.group(1))
             return float(m.group(2)), float(m.group(3)), float(m.group(4))
-    raise ValueError(f"H1 {model} not found in hipotesis_konfirmatori.txt")
+    raise ValueError(f"H1 {model} not found in hypotheses_confirmation.txt")
 
 
 def fig_f3():
-    primer = h1_primer_or_luas(hp)
-    broad = h1_primer_or_luas(hl)
-    konf = []
+    primary = h1_primary_or_broad(hp)
+    broad = h1_primary_or_broad(hl)
+    conf = []
     for m in ["ridge", "hgb", "rf", "mlp"]:
-        med, lo, hi = konf_h1(m)
-        konf.append((m, med, lo, hi))
-        RINGKASAN[f"f3_konf_{m}"] = [round(med, 4), round(lo, 4), round(hi, 4)]
+        med, lo, hi = conf_h1(m)
+        conf.append((m, med, lo, hi))
+        SUMMARY[f"f3_conf_{m}"] = [round(med, 4), round(lo, 4), round(hi, 4)]
     fig, axes = plt.subplots(3, 1, figsize=(3.5, 4.9), sharex=True, layout="constrained")
     panels = [
-        ("Primary: 35 units (Sognefjord exploratory)", primer, OI["blue"]),
+        ("Primary: 35 units (Sognefjord exploratory)", primary, OI["blue"]),
         ("Broad: 281 units", broad, OI["sky"]),
-        ("Confirmation: 71 units, 19 wells", konf, OI["vermil"]),
+        ("Confirmation: 71 units, 19 wells", conf, OI["vermil"]),
     ]
     for ax, (title, rows, col) in zip(axes, panels):
         y = np.arange(len(rows))[::-1]
@@ -243,7 +243,7 @@ def fig_f3():
     save(fig, "F3_forest_H1")
 
 
-# ---------- F4: prior fisika ----------
+# ---------- F4: physics prior ----------
 def fig_f4():
     lams = ["0.1", "1", "10"]
 
@@ -272,7 +272,7 @@ def fig_f4():
         med = [r.median_diff_g_cm3 for r in rows]
         err = [[r.median_diff_g_cm3 - r.ci_lo for r in rows], [r.ci_hi - r.median_diff_g_cm3 for r in rows]]
         ax.errorbar(xs + off, med, yerr=err, fmt=mk_ + "-", color=col, ms=3.5, lw=1, capsize=2, label=lab)
-        RINGKASAN[f"f4_{lab.replace(', ', '_').replace(' ', '_').lower()}"] = [round(v, 4) for v in med]
+        SUMMARY[f"f4_{lab.replace(', ', '_').replace(' ', '_').lower()}"] = [round(v, 4) for v in med]
     ax.axhline(0.005, color="black", lw=0.6, ls=":")
     ax.text(1.5, 0.0058, "δ = 0.005", ha="center", va="bottom", fontsize=6)
     ax.set_xticks(xs, [f"λ = {l}" for l in lams])
@@ -300,9 +300,9 @@ def fig_f4():
         axh.set_yticks(range(len(rms)), [f"ρm = {r}" + (" (true)" if r == "2.65" else "") for r in rms])
         axh.set_title(title + "\nΔ MAE vs MLP (g/cm³)")
         axh.spines[:].set_visible(False)
-        RINGKASAN[f"f4_heat_{sub}"] = np.round(grids[sub], 4).tolist()
+        SUMMARY[f"f4_heat_{sub}"] = np.round(grids[sub], 4).tolist()
     fig.colorbar(im, ax=axh, fraction=0.046, pad=0.03, label="Δ MAE vs MLP (g/cm³)")
-    save(fig, "F4_prior_fisika")
+    save(fig, "F4_physics_prior")
 
 
 # ---------- F5: shift diagnostic ----------
@@ -318,7 +318,7 @@ def fig_f5():
         x = c.loc[idx, "shift_auc"]
         chk = float(x.corr(delta, method="spearman"))
         row = h6[(h6["model"] == m) & (h6["score"] == "auc_cross")].iloc[0]
-        RINGKASAN[f"f5_{m}"] = {"spearman_csv": round(float(row.spearman), 3), "ci": [round(float(row.ci_lo), 3), round(float(row.ci_hi), 3)],
+        SUMMARY[f"f5_{m}"] = {"spearman_csv": round(float(row.spearman), 3), "ci": [round(float(row.ci_lo), 3), round(float(row.ci_hi), 3)],
                                 "spearman_recalc": round(chk, 3), "n": int(row.n)}
         forms = idx.get_level_values(0)
         for f, col, mkr in [("Sognefjord Fm.", OI["vermil"], "o"), ("Statfjord Fm.", OI["blue"], "s")]:
@@ -333,7 +333,7 @@ def fig_f5():
     handles = [Line2D([], [], marker="o", ls="", color=OI["vermil"], label="Sognefjord (exploratory)"),
                Line2D([], [], marker="s", ls="", color=OI["blue"], label="Statfjord")]
     fig.legend(handles=handles, loc="outside upper right", frameon=False, ncol=2)
-    save(fig, "F5_diagnostik_shift")
+    save(fig, "F5_shift_diagnostic")
 
 
 # ---------- F6: sample efficiency ----------
@@ -353,7 +353,7 @@ def fig_f6():
             ax.axhline(ref, color=col, ls="--", lw=0.7)
             cross0 = g.loc[0, "mean"]
             gap50 = [k for k in ks[1:] if g.loc[k, "mean"] <= cross0 - 0.5 * (cross0 - ref)]
-            RINGKASAN[f"f6_{f.split()[0].lower()}_{m}"] = {
+            SUMMARY[f"f6_{f.split()[0].lower()}_{m}"] = {
                 "k0_cross_mean": round(float(cross0), 4), "within_ref": round(float(ref), 4),
                 "n_per_k": {int(k): int(g.loc[k, "count"]) for k in g.index},
                 "first_k_gap50_closed": int(gap50[0]) if gap50 else None,
@@ -382,12 +382,12 @@ def fig_f7():
         se_ = g["std"] / np.sqrt(g["count"])
         ax.bar(xs + off, g["mean"], width=0.36, color=col, alpha=0.75, label=lab, yerr=se_, capsize=2,
                error_kw=dict(lw=0.8))
-        RINGKASAN[f"f7_{mode}_n"] = int(g["count"].iloc[0])
-        RINGKASAN[f"f7_{mode}_means"] = {k: round(float(v), 4) for k, v in g["mean"].items()}
+        SUMMARY[f"f7_{mode}_n"] = int(g["count"].iloc[0])
+        SUMMARY[f"f7_{mode}_means"] = {k: round(float(v), 4) for k, v in g["mean"].items()}
     ax.set_xticks(xs, labs, rotation=0)
     ax.set_ylabel("MAE RHOB (g/cm³), mean ± SE")
     ax.legend(frameon=False, loc="upper right", fontsize=6)
-    ax.set_title(f"Kansas KGS, n = {RINGKASAN['f7_cross_basin_n']} wells (descriptive)")
+    ax.set_title(f"Kansas KGS, n = {SUMMARY['f7_cross_basin_n']} wells (descriptive)")
     fig.text(0.5, -0.03, "Units and neutron/matrix not harmonised; within-Kansas split not spatial.",
              ha="center", fontsize=6)
     save(fig, "F7_kansas")
@@ -414,18 +414,18 @@ def fig_f8():
     handles = [Patch(facecolor=C_WITHIN, alpha=0.4, label="Within formation"),
                Patch(facecolor=C_CROSS, alpha=0.4, label="Cross formation")]
     axes[0].legend(handles=handles, frameon=False, loc="upper left")
-    RINGKASAN["f8_n_units"] = int(dz[["target_form", "well"]].drop_duplicates().shape[0])
-    RINGKASAN["f8_median_absd_ridge"] = {
+    SUMMARY["f8_n_units"] = int(dz[["target_form", "well"]].drop_duplicates().shape[0])
+    SUMMARY["f8_median_absd_ridge"] = {
         "within": round(float(dz[(dz.model == "ridge") & (dz.source == "within")].absd.median()), 2),
         "cross": round(float(dz[(dz.model == "ridge") & (dz.source != "within")].absd.median()), 2)}
-    save(fig, "F8_dampak_net_reservoir")
+    save(fig, "F8_net_reservoir_impact")
 
 
 # ---------- F9: core shift ----------
 def fig_f9():
     ident = cs[cs["identifiable"]].sort_values("s_star_m").reset_index(drop=True)
-    RINGKASAN["f9_n_identifiable"] = int(len(ident))
-    RINGKASAN["f9_n_total"] = int(len(cs))
+    SUMMARY["f9_n_identifiable"] = int(len(ident))
+    SUMMARY["f9_n_total"] = int(len(cs))
     fig, ax = plt.subplots(figsize=(7.2, 2.8), layout="constrained")
     xs = np.arange(len(ident))
     err = [ident["s_star_m"] - ident["s_ci_lo"], ident["s_ci_hi"] - ident["s_star_m"]]
@@ -439,7 +439,7 @@ def fig_f9():
     save(fig, "F9_core_shift")
 
 
-# ---------- F10: konformal ----------
+# ---------- F10: conformal ----------
 def fig_f10():
     fig, ax = plt.subplots(figsize=(3.5, 2.9), layout="constrained")
     groups = [("ridge", "Ridge"), ("hgb", "HGB")]
@@ -447,9 +447,9 @@ def fig_f10():
         for off, mode, col in [(-0.19, "within", C_WITHIN), (0.19, "cross", C_CROSS)]:
             d = ec[(ec["model"] == m) & (ec["mode"] == mode)]
             box(ax, d["coverage"], gi + off, col)
-            RINGKASAN[f"f10_{m}_{mode}"] = {"n": int(len(d)), "mean": round(float(d.coverage.mean()), 3),
-                                             "min": round(float(d.coverage.min()), 3),
-                                             "p10": round(float(d.coverage.quantile(0.10)), 3)}
+            SUMMARY[f"f10_{m}_{mode}"] = {"n": int(len(d)), "mean": round(float(d.coverage.mean()), 3),
+                                          "min": round(float(d.coverage.min()), 3),
+                                          "p10": round(float(d.coverage.quantile(0.10)), 3)}
     ax.axhline(0.90, color="black", lw=0.8, ls="--")
     ax.set_xticks(range(len(groups)), [lab for _, lab in groups])
     ax.set_ylim(0, 1.02)
@@ -459,7 +459,7 @@ def fig_f10():
                Line2D([], [], color="black", lw=0.8, ls="--", label="Nominal 0.90")]
     ax.legend(handles=handles, frameon=False, loc="lower left", fontsize=6)
     ax.set_title("Exploratory, n = 35 units")
-    save(fig, "F10_konformal")
+    save(fig, "F10_conformal")
 
 
 if __name__ == "__main__":
@@ -473,6 +473,6 @@ if __name__ == "__main__":
     fig_f8()
     fig_f9()
     fig_f10()
-    with open(os.path.join(OUT, "ringkasan_gambar.json"), "w", encoding="utf-8") as fh:
-        json.dump(RINGKASAN, fh, indent=2, ensure_ascii=False, default=str)
-    print(json.dumps(RINGKASAN, indent=2, ensure_ascii=False, default=str))
+    with open(os.path.join(OUT, "figure_summary.json"), "w", encoding="utf-8") as fh:
+        json.dump(SUMMARY, fh, indent=2, ensure_ascii=False, default=str)
+    print(json.dumps(SUMMARY, indent=2, ensure_ascii=False, default=str))

@@ -3,8 +3,8 @@ import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
 
-import j2lib as L
-import j2models as M
+import rhob_lib as L
+import rhob_models as M
 
 PRIMARY = ["Sognefjord Fm.", "Statfjord Fm."]
 KINDS = ["gardner", "ridge", "hgb", "rf"]
@@ -33,7 +33,7 @@ def fold(df, tf, src, c):
 
 def main():
     df = pd.read_pickle(L.CACHE / "dev.pkl")
-    av = pd.read_csv(L.OUT / "ketersediaan_sumur_qc.csv")
+    av = pd.read_csv(L.OUT / "well_availability_qc.csv")
     jobs = []
     for tf in PRIMARY:
         other = [f for f in PRIMARY if f != tf][0]
@@ -41,9 +41,9 @@ def main():
             jobs += [(tf, "within", c), (tf, other, c)]
     res = Parallel(n_jobs=4)(delayed(fold)(df, *j) for j in jobs)
     r = pd.DataFrame([x for c in res for x in c])
-    r.to_csv(L.OUT / "metrik_tanpa_qc.csv", index=False)
+    r.to_csv(L.OUT / "metrics_no_qc.csv", index=False)
     print(r.groupby(["mode", "model"]).mae.agg(["mean", "median", "count"]).round(4).to_string())
-    q = pd.read_csv(L.OUT / "metrik_primer.csv")
+    q = pd.read_csv(L.OUT / "metrics_primary.csv")
     q["mode"] = np.where(q.source == "within", "within", "cross")
     j = r.merge(q[["well", "target_form", "mode", "model", "mae"]], on=["well", "target_form", "mode", "model"], suffixes=("_noqc", "_qc"))
     print("\nQC vs noQC MAE (same wells, mean):")

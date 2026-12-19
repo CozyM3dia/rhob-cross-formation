@@ -1,6 +1,6 @@
 """Untouched confirmatory run on FORCE leaderboard + hidden test wells. Run ONCE with the frozen config.
 
-Tests only H1 (cross worse than within) and H2 (no nonlinear gain over ridge), per PROTOKOL_BEKU.md.
+Tests only H1 (cross worse than within) and H2 (no nonlinear gain over ridge), per FROZEN_PROTOCOL.md.
 Source frame excludes every dev well whose location is within 20 km of the test well.
 """
 import numpy as np
@@ -8,13 +8,13 @@ import pandas as pd
 from joblib import Parallel, delayed
 from scipy import stats
 
-import j2lib as L
-import j2models as M
+import rhob_lib as L
+import rhob_models as M
 
 N_SEEDS = 3
 dev = pd.read_pickle(L.CACHE / "dev.pkl")
 dev = dev[dev.qc]
-av = pd.read_csv(L.OUT / "ketersediaan_sumur_qc.csv")
+av = pd.read_csv(L.OUT / "well_availability_qc.csv")
 elig = av[av.n_qc >= 500].groupby("FORMATION").cluster.nunique()
 FORMS = sorted(set(elig[elig >= 6].index) | {"Sognefjord Fm.", "Statfjord Fm."})
 dev_xy = dev.groupby("WELL")[["X_LOC", "Y_LOC"]].mean()
@@ -53,7 +53,7 @@ jobs = [(s, w, f, g) for (s, w, f), g in tests.groupby(["set", "WELL", "FORMATIO
 print(len(jobs), "test (well, formation) units")
 res = Parallel(n_jobs=4)(delayed(run)(*j) for j in jobs)
 r = pd.DataFrame([x for c in res for x in c])
-r.to_csv(L.OUT / "metrik_konfirmatori.csv", index=False)
+r.to_csv(L.OUT / "metrics_confirmation.csv", index=False)
 r["mode"] = np.where(r.source == "within", "within", "cross")
 pd.set_option("display.width", 250)
 print(r.groupby(["mode", "model"]).mae.agg(["mean", "median", "std", "count"]).round(4).to_string())
@@ -72,4 +72,4 @@ for mod in ("hgb", "rf", "mlp"):
     bs = [np.median(rng.choice(imp, len(imp))) for _ in range(2000)]
     lines.append(f"H2 {mod}: n={len(imp)} median(ridge-{mod})={np.median(imp):.4f} CI[{np.percentile(bs,2.5):.4f},{np.percentile(bs,97.5):.4f}] upper<delta(0.005)={np.percentile(bs,97.5) < 0.005}")
 print("\n".join(lines))
-(L.OUT / "hipotesis_konfirmatori.txt").write_text("\n".join(lines))
+(L.OUT / "hypotheses_confirmation.txt").write_text("\n".join(lines))

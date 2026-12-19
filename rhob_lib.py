@@ -1,6 +1,6 @@
 """Shared helpers for cross-formation RHOB reconstruction: data cache, QC, spatial groups, models, metrics.
 
-Everything here follows PROTOKOL_BEKU.md. No function reads test-well RHOB to fit anything.
+Everything here follows FROZEN_PROTOCOL.md. No function reads test-well RHOB to fit anything.
 """
 import hashlib
 import io
@@ -14,7 +14,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent
 CACHE = ROOT / "data_cache"
-OUT = ROOT / "hasil"
+OUT = ROOT / "results"
 BASE = "https://raw.githubusercontent.com/bolgebrygg/Force-2020-Machine-Learning-competition/master/lithology_competition/data/"
 FILES = {"train": "train.zip", "leaderboard": "leaderboard_test_features.csv", "hidden": "hidden_test.csv"}
 REALPORE = "https://zenodo.org/records/4419060/files/RealPore%20Por%20Perm%20Lithology%20data%201240%20Wells%20Norway%20public.xlsx?download=1"

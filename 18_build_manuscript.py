@@ -1,10 +1,7 @@
-"""Build rhob_cross_formation_manuscript_v6.docx (English) for Artificial Intelligence in Geosciences.
+"""Build rhob_cross_formation_manuscript.docx (English) for Artificial Intelligence in Geosciences.
 
-Updated from v5 after PaperOrchestra Stage 2 (OpenAlex/Crossref) and Stage 5 (Rubric B) audit:
-fixed Wang et al. (2023) arXiv mismatch, separated within-formation H2 bounds from cross-formation Table 3,
-harmonized 15_ringkasan_praktis.py bootstrap grouping to (formation, cluster), labelled Kansas/resistivity
-means and added Kansas medians, closed Section 3 math-to-code parity gaps, added Broad H6 / stress-test CIs /
-full tail range / quartz-equivalent porosity label, and added verified spatial-CV / physics-ML / conformal-shift refs.
+Reads generated figures from results/figures/ (produced by scripts 12 and 17) and compiles
+the full manuscript, tables, and references into a Word document.
 """
 import os
 
@@ -16,8 +13,8 @@ from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FIG = os.path.join(HERE, "hasil", "gambar_naskah")
-OUT = os.path.join(HERE, "rhob_cross_formation_manuscript_v6.docx")
+FIG = os.path.join(HERE, "results", "figures")
+OUT = os.path.join(HERE, "rhob_cross_formation_manuscript.docx")
 
 doc = Document()
 sec = doc.sections[0]
@@ -273,7 +270,7 @@ table("Table 1. Evidence sets.",
        ["Kansas KGS", "313 wells", "313", "none", "FORCE-trained models", "Descriptive, different basin"]],
       widths=[2.4, 3.6, 1.4, 2.4, 3.2, 3.6],
       note="The Sognefjord units fall in five spatial clusters, below the six the plan required, so Sognefjord inference is exploratory. Broad and Confirmation each span 20 formations, but not the identical 20 (Broad excludes Sognefjord because it has five clusters < 6; Confirmation includes both Sognefjord and Statfjord).")
-figure("F1_peta_split.png",
+figure("F1_well_map_split.png",
        "Figure 1. Well locations and split scheme. (a) Gray: the 98 FORCE training wells. Black crosses: the 19 confirmation "
        "wells. Colored: the 35 primary units (Sognefjord 12, Statfjord 23; 31 wells). Scale bar 20 km. (b) Sketch of the "
        "split: for test well h, wells inside its 20 km cluster are removed before training.", 14.5)
@@ -353,7 +350,7 @@ table("Table 2. Median per-unit MAE (g/cm3) within and across formations, and th
        ["", "Random forest", "0.067", "0.081", "4.9", "61%"],
        ["", "MLP", "0.066", "0.089", "5.4", "70%"]],
       widths=[3.0, 3.0, 2.0, 2.0, 3.4, 3.0],
-      note="Source: hasil/ringkasan_praktis_anggaran.csv (script 15). Across = other formation (primary) or all other "
+      note="Source: results/practical_error_budget.csv (script 15). Across = other formation (primary) or all other "
            "formations pooled (broad, confirmation).")
 figure("F3_forest_H1.png",
        "Figure 2. Median increase in MAE when training on other formations instead of the same formation (cross minus "
@@ -371,7 +368,7 @@ para("On the 35 primary units, we trained Ridge and HGB under four schemes (Figu
      "And cluster blocking made no difference compared with simply leaving one well out (median difference 0.000 for "
      "both models). Within these data, the formation change, not the distance between wells, is what a standard "
      "validation misses.")
-figure("F13_tangga_validasi.png",
+figure("F13_validation_ladder.png",
        "Figure 3. MAE per test unit under four validation schemes for Ridge and HGB (35 primary units). Horizontal lines "
        "and printed values are medians. This analysis was not part of the frozen plan.", 14.0)
 
@@ -396,7 +393,7 @@ table("Table 3. Paired comparison across formations, Ridge minus other model (po
        ["Ridge - random forest", "-0.010 (-0.027, 0.002)", "-0.001 (-0.004, 0.003)", "0.005 (0.001, 0.011)"],
        ["Ridge - MLP", "-0.005 (-0.020, 0.001)", "0.004 (0.002, 0.007)", "0.007 (0.002, 0.010)"]],
       widths=[3.6, 4.0, 4.0, 4.0],
-      note="Source: hasil/ringkasan_praktis_berpasangan.csv and hasil/out_ringkasan_praktis.txt (script 15; harmonized (formation, 20 km cluster) hierarchical bootstrap matching scripts 03 and 13).")
+      note="Source: results/practical_paired_contrasts.csv (script 15; harmonized (formation, 20 km cluster) hierarchical bootstrap matching scripts 03 and 13).")
 
 heading("4.4 A few wells from the target formation", 2)
 para("We added k whole wells of the target formation, drawn from outside the test cluster, to the cross-formation "
@@ -414,7 +411,7 @@ table("Table 4. Mean MAE (g/cm3) for Statfjord targets (23 wells) after adding k
        ["HGB", "0.1018", "0.0947 (21%)", "0.0892 (38%)", "0.0855 (49%)", "0.0810 (62%)", "0.0685"],
        ["MLP", "0.1039", "0.0936 (28%)", "0.0880 (44%)", "0.0829 (58%)", "0.0788 (70%)", "0.0679"]],
       widths=[2.0, 2.0, 2.6, 2.6, 2.6, 2.6, 1.8],
-      note="Source: hasil/sample_efficiency.csv. Gap = k = 0 MAE minus the within-formation MAE of the same model.")
+      note="Source: results/sample_efficiency.csv. Gap = k = 0 MAE minus the within-formation MAE of the same model.")
 figure("F6_sample_efficiency.png",
        "Figure 4. MAE against the number of target-formation wells added (mean over wells, with standard error). Dashed "
        "lines are the within-formation means of the same models.", 14.5)
@@ -434,7 +431,7 @@ para("The prior never helped (Figure 5). With the weight chosen by inner validat
      "Petrophysically, North Sea Sognefjord sandstones can exhibit gas/hydrocarbon crossover, mica, and calcite-cemented stringers, while Statfjord fluvial deposits mix clean sands with mudstones, coals, kaolinite, and siderite—all of which pull measured (NPHI, RHOB) pairs off a single clean-quartz line. A separate diagnostic "
      "regression on NPHI alone barely beat the training median in Sognefjord (MAE 0.148 against 0.145 g/cm3; logged in project notes), reinforcing that the line itself is a weak description of these rocks, whatever its constants. Our "
      "result concerns this prior; other physical constraints may behave differently.")
-figure("F4_prior_fisika.png",
+figure("F4_physics_prior.png",
        "Figure 5. Effect of the density-neutron prior relative to the MLP with lambda = 0 (positive = worse). (a) Median "
        "difference in MAE for lambda = 0.1, 1 and 10 with 95% intervals, primary and broad sets. (b, c) Primary-set "
        "median difference over rho_m and lambda, within (b) and across (c) formations.", 14.5)
@@ -443,7 +440,7 @@ heading("4.6 Can the reconstruction warn us when it will be wrong?", 2)
 para("Input-only shift scores did not. For each unit we trained a classifier to separate the test well's inputs from "
      "the cross-formation training inputs and correlated its AUC with the loss in accuracy. Spearman correlations "
      "were 0.11 (Ridge), 0.34 (HGB), 0.33 (random forest) and 0.37 (MLP), and every 95% interval included zero. The "
-     "target of 0.4 set in advance was not reached. On the larger broad set (n = 281, hasil/h6_shift_luas.csv), cross-formation Spearman correlations remained weak across all four models (0.111 to 0.161; all upper 95% bounds <= 0.287), confirming the null result. A second score, the within-formation AUC, correlated negatively "
+     "target of 0.4 set in advance was not reached. On the larger broad set (n = 281, results/h6_shift_broad.csv), cross-formation Spearman correlations remained weak across all four models (0.111 to 0.161; all upper 95% bounds <= 0.287), confirming the null result. A second score, the within-formation AUC, correlated negatively "
      "with the Ridge degradation on the primary set (rho = -0.34, interval -0.57 to -0.04); that result is exploratory and has the "
      "opposite sign from what shift would predict.")
 para("Conformal intervals calibrated inside the formation held their promise only there (exploratory). Nominal 90% "
@@ -451,7 +448,7 @@ para("Conformal intervals calibrated inside the formation held their promise onl
      "ranged down to 0.64 to 0.72. Across formations the average fell to 0.85 for Ridge (worst well 0.47) and 0.78 for "
      "HGB (worst well 0.06; 10th percentile 0.56) (Figure 6). Exchangeability is violated by the shift (cf. Tibshirani et al., 2019; Barber et al., 2023), so the "
      "guarantee does not carry over, and local calibration wells are needed.")
-figure("F10_konformal.png",
+figure("F10_conformal.png",
        "Figure 6. Coverage of 90% conformal intervals per unit for Ridge and HGB, within and across formations (35 "
        "units). The dashed line is the nominal 0.90. Exploratory analysis.", 14.0)
 
@@ -471,7 +468,7 @@ para("On the 31 wells of the primary set, the median absolute difference in net 
      "samples sit near 0.10 in porosity. The package reproduced our frozen definition on all 35 units "
      "(279 of 280 comparisons identical; one 0.15 m difference from rounding at a threshold), so the gap reflects "
      "definitions, not software.")
-figure("F8_dampak_net_reservoir.png",
+figure("F8_net_reservoir_impact.png",
        "Figure 7. Net reservoir impact under the frozen definition: (a) absolute error in net thickness (m) and (b) "
        "porosity MAE (percentage points), within and across formations, 35 units from 31 wells. The reference is the "
        "log-based net, not hydrocarbon evidence.", 14.5)
@@ -595,8 +592,8 @@ heading("Code availability")
 para("All analysis code is publicly available at https://github.com/CozyM3dia/rhob-cross-formation under the MIT license. "
      "An archival release with a Zenodo DOI will be added before publication [DOI to be added after Zenodo archiving].")
 heading("CRediT authorship contribution statement")
-para("Bagus Sapto Mulyatno: Conceptualization, Supervision, Project administration, Resources, Validation, Writing - review and editing. "
-     "Sibgha Alfirdausi Rambe: Conceptualization, Methodology, Software, Data curation, Formal analysis, Investigation, Visualization, Writing - original draft, Writing - review and editing.")
+para("Bagus Sapto Mulyatno: Conceptualization, Methodology, Formal analysis, Validation, Resources, Supervision, Project administration, Writing - review and editing. "
+     "Sibgha Alfirdausi Rambe: Conceptualization, Data curation, Software, Formal analysis, Investigation, Visualization, Writing - original draft, Writing - review and editing.")
 heading("Declaration of competing interest")
 para("The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.")
 heading("Funding")

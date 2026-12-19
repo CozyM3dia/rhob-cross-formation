@@ -3,7 +3,7 @@ covariate shift (input distributions) and relation shift (formation-specific lin
 
 Uses development (FORCE train) wells only. Test wells (leaderboard, hidden) are not touched.
 Spatial folds: for each target cluster c, source models exclude training wells in cluster c.
-Outputs: hasil/eksploratif_relasi/pairs.csv and summary.txt
+Outputs: results/exploratory_relations/pairs.csv and summary.txt
 """
 import numpy as np
 import pandas as pd
@@ -11,12 +11,12 @@ from scipy import stats
 from sklearn.linear_model import LinearRegression, LogisticRegression
 from sklearn.metrics import roc_auc_score
 
-import j2lib as L
+import rhob_lib as L
 
 FEATS = ["GR", "NPHI", "DTC"]
 CAP = 2000
 RNG = np.random.default_rng(1)
-OUT = L.OUT / "eksploratif_relasi"
+OUT = L.OUT / "exploratory_relations"
 OUT.mkdir(parents=True, exist_ok=True)
 
 dev = pd.read_pickle(L.CACHE / "dev.pkl")

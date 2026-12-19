@@ -1,4 +1,4 @@
-"""Validation ladder figure from hasil/validasi_naif_vs_spasial.csv (exploratory analysis)."""
+"""Validation ladder figure from results/validation_naive_vs_spatial.csv (exploratory analysis)."""
 import matplotlib
 
 matplotlib.use("Agg")
@@ -6,15 +6,15 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-import j2lib as L
+import rhob_lib as L
 
-SCHEMES = [("acak_baris", "Random rows"), ("leave_one_well", "Leave one well out"), ("gugus", "Cluster blocked"), ("lintas_formasi", "Other formation")]
+SCHEMES = [("random_rows", "Random rows"), ("leave_one_well", "Leave one well out"), ("cluster_blocked", "Cluster blocked"), ("cross_formation", "Other formation")]
 COL = {"ridge": "#0072B2", "hgb": "#D55E00"}
 NAME = {"ridge": "Ridge", "hgb": "HGB"}
 
 
 def main():
-    d = pd.read_csv(L.OUT / "validasi_naif_vs_spasial.csv")
+    d = pd.read_csv(L.OUT / "validation_naive_vs_spatial.csv")
     fig, ax = plt.subplots(figsize=(7.2, 4.2))
     rng = np.random.default_rng(1)
     for j, m in enumerate(["ridge", "hgb"]):
@@ -35,9 +35,10 @@ def main():
     for s in ("top", "right"):
         ax.spines[s].set_visible(False)
     fig.tight_layout()
-    out = L.OUT / "gambar_naskah"
-    fig.savefig(out / "F13_tangga_validasi.png", dpi=300)
-    fig.savefig(out / "F13_tangga_validasi.pdf")
+    out = L.OUT / "figures"
+    out.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out / "F13_validation_ladder.png", dpi=300)
+    fig.savefig(out / "F13_validation_ladder.pdf")
     print("n per cell:", d.groupby(["model", "scheme"]).size().to_dict(), "max mae", d.mae.max())
 
 

@@ -1,7 +1,7 @@
 """External different-basin check on Kansas (KGS) LAS wells. Models trained on FORCE (North Sea) -> Kansas.
 
 Frozen features GR, NPHI, DTC -> RHOB. Wells need all four curves. Spatial grouping unavailable from LAS
-headers in general, so Kansas-internal reference uses leave-one-well-out (optimistic; stated limitation).
+headers in general, so Kansas-internal reference uses 5-fold well-disjoint cross-validation (non-spatial; stated limitation).
 Neutron units/matrix (limestone vs sandstone) are not harmonised; this is part of the real shift.
 """
 import io
@@ -14,8 +14,8 @@ import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
 
-import j2lib as L
-import j2models as M
+import rhob_lib as L
+import rhob_models as M
 
 ALIASES = {
     "GR": ["GR", "GRD", "GRN", "GRC", "GAMMA", "GRS", "GRR"],
@@ -124,7 +124,7 @@ def main():
     for r in Parallel(n_jobs=4)(delayed(kfold)(f) for f in range(5)):
         rows += r
     res = pd.DataFrame(rows)
-    res.to_csv(L.OUT / "metrik_kansas.csv", index=False)
+    res.to_csv(L.OUT / "metrics_kansas.csv", index=False)
     print(res.groupby(["mode", "model"]).mae.agg(["mean", "median", "std", "count"]).round(4).to_string())
 
 

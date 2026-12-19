@@ -1,23 +1,23 @@
 """Practical summary from existing outputs (does not retrain models).
 
-Reads metrik_primer.csv, metrik_luas.csv, and metrik_konfirmatori.csv and writes
-hasil/ringkasan_praktis_*.csv. All analyses here are exploratory (not registered in
-PROTOKOL_BEKU.md).
+Reads metrics_primary.csv, metrics_broad.csv, and metrics_confirmation.csv and writes
+results/practical_error_budget.csv and results/practical_paired_contrasts.csv. All
+analyses here are exploratory (not registered in FROZEN_PROTOCOL.md).
 
 1. Error budget: median and IQR of per-unit MAE within and across formations, plus
    quartz-equivalent porosity error (MAE / 1.65 in percentage points).
 2. Paired cross-formation comparisons between Ridge and each other model, using a
    hierarchical bootstrap ((formation, cluster), then unit — consistent with
-   03_statistik.py and 13_sensitivitas_hierarkis.py).
+   03_run_statistics.py and 13_hierarchical_ci_sensitivity.py).
 """
 import os
 
 import numpy as np
 import pandas as pd
 
-import j2lib as L
+import rhob_lib as L
 
-HASIL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hasil")
+RESULTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results")
 RHO_RANGE = 2.65 - 1.00  # denominator of PHIT = (2.65 - rho)/1.65, frozen in protocol
 B = 2000
 SEED = 12345
@@ -25,20 +25,20 @@ MODELS = ["gardner", "ridge", "hgb", "rf", "mlp"]
 
 
 def load(name):
-    if name == "primer":
-        d = pd.read_csv(os.path.join(HASIL, "metrik_primer.csv"))
+    if name == "primary":
+        d = pd.read_csv(os.path.join(RESULTS, "metrics_primary.csv"))
         d["cross"] = ~d["source"].eq("within")
         d = d.rename(columns={"target_form": "form"})
         d["grp"] = d["cluster"]
-    elif name == "luas":
-        d = pd.read_csv(os.path.join(HASIL, "metrik_luas.csv"))
+    elif name == "broad":
+        d = pd.read_csv(os.path.join(RESULTS, "metrics_broad.csv"))
         d = d.rename(columns={"target_form": "form"})
         d["cross"] = ~d["source"].eq("within")
         d["grp"] = d["cluster"]
     else:
-        d = pd.read_csv(os.path.join(HASIL, "metrik_konfirmatori.csv"))
+        d = pd.read_csv(os.path.join(RESULTS, "metrics_confirmation.csv"))
         d["cross"] = ~d["source"].eq("within")
-        # Map confirmation wells to 20 km spatial clusters (same logic as 13_sensitivitas_hierarkis.py)
+        # Map confirmation wells to 20 km spatial clusters (same logic as 13_hierarchical_ci_sensitivity.py)
         dev = pd.read_pickle(L.CACHE / "dev.pkl")
         dev_wells = set(dev[dev.qc].WELL)
         tests = pd.concat([pd.read_pickle(L.CACHE / f"{n}.pkl").query("qc") for n in ("leaderboard", "hidden")])
@@ -46,7 +46,7 @@ def load(name):
         cl = L.spatial_clusters(tests[tests.WELL.isin(set(d["well"]))])
         assert not (set(d["well"]) - set(cl)), "confirmation wells missing coordinates"
         d["grp"] = d["well"].map(cl)
-    d["grp"] = d["form"].astype(str) + "|" + d["grp"].astype(str)  # (formation, cluster) matches 03_statistik.py & 13_sensitivitas_hierarkis.py
+    d["grp"] = d["form"].astype(str) + "|" + d["grp"].astype(str)  # (formation, cluster) matches 03_run_statistics.py & 13_hierarchical_ci_sensitivity.py
     d["unit"] = d["well"].astype(str) + "|" + d["form"].astype(str)
     return d
 
@@ -71,7 +71,7 @@ def boot_median(x, grp, rng):
 def main():
     budget, paired = [], []
     rng = np.random.default_rng(SEED)
-    for name in ["primer", "luas", "konfirmatori"]:
+    for name in ["primary", "broad", "confirmation"]:
         w = wide(load(name))
         for m in MODELS:
             win, cr = w[f"{m}_within"].to_numpy(), w[f"{m}_cross"].to_numpy()
@@ -95,8 +95,8 @@ def main():
                 "median_diff": float(np.median(diff)), "ci_lo": lo, "ci_hi": hi,
                 "share_ridge_worse": float(np.mean(diff > 0)),
             })
-    pd.DataFrame(budget).round(4).to_csv(os.path.join(HASIL, "ringkasan_praktis_anggaran.csv"), index=False)
-    pd.DataFrame(paired).round(4).to_csv(os.path.join(HASIL, "ringkasan_praktis_berpasangan.csv"), index=False)
+    pd.DataFrame(budget).round(4).to_csv(os.path.join(RESULTS, "practical_error_budget.csv"), index=False)
+    pd.DataFrame(paired).round(4).to_csv(os.path.join(RESULTS, "practical_paired_contrasts.csv"), index=False)
     print(pd.DataFrame(budget).round(4).to_string())
     print(pd.DataFrame(paired).round(4).to_string())
 

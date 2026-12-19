@@ -3,36 +3,36 @@
 All scripts use a local Python virtual environment (`.venv`, Python 3.11, CPU PyTorch). Run them from the repository root:
 
 ```bash
-.venv/Scripts/python.exe 01_siapkan_data.py             # download + hash FORCE/RealPore, QC, spatial clusters
-.venv/Scripts/python.exe 02_eksperimen.py primer        # primary pair (Sognefjord/Statfjord), all models, inner lambda, stress test
-.venv/Scripts/python.exe 02_eksperimen.py luas          # broad replication (20 formations, within vs pooled other)
-.venv/Scripts/python.exe 03_statistik.py primer         # H1–H6, Holm correction, hierarchical bootstrap
-.venv/Scripts/python.exe 03_statistik.py luas
-.venv/Scripts/python.exe 04_sample_efficiency.py        # H7 (adding k target-formation wells)
-.venv/Scripts/python.exe 05_dampak_dan_core.py          # net reservoir, PHIT, secondary core check
-.venv/Scripts/python.exe 06_core_shift.py               # data-driven core-to-log depth shift per well
-.venv/Scripts/python.exe 07_konfirmatori.py             # ONCE: untouched FORCE leaderboard + hidden confirmation run
-.venv/Scripts/python.exe 08_kgs_eksternal.py            # Kansas (KGS) cross-basin descriptive check
-.venv/Scripts/python.exe 09_ekspor_las.py               # export predictions as LAS files
-.venv/Scripts/python.exe 12_gambar_naskah.py            # manuscript figures F1–F10 -> hasil/gambar_naskah/ (read-only on hasil/)
-.venv/Scripts/python.exe 13_sensitivitas_hierarkis.py   # post hoc hierarchical CI for confirmation H1
-.venv/Scripts/python.exe 14_relasi_eksploratif.py       # exploratory relationship checks
-.venv/Scripts/python.exe 15_ringkasan_praktis.py        # error budget & paired cross-formation contrasts (Tables 2–3)
-.venv/Scripts/python.exe 16_validasi_naif_vs_spasial.py # validation ladder (random rows, LOWO, cluster, cross-formation)
-.venv/Scripts/python.exe 17_gambar_validasi.py          # validation ladder figure (F13_tangga_validasi)
-.venv/Scripts/python.exe 18_bangun_naskah_v6.py         # build manuscript Word document (v6)
+python 01_prepare_data.py                # download + hash FORCE/RealPore, QC, spatial clusters
+python 02_run_experiments.py primary     # primary pair (Sognefjord/Statfjord), all models, inner lambda, stress test
+python 02_run_experiments.py broad       # broad replication (20 formations, within vs pooled other)
+python 03_run_statistics.py primary      # H1–H6, Holm correction, hierarchical bootstrap
+python 03_run_statistics.py broad
+python 04_sample_efficiency.py           # H7 (adding k target-formation wells)
+python 06_core_shift.py                  # data-driven core-to-log depth shift per well (run before step 5)
+python 05_downstream_impact_and_core.py  # net reservoir, PHIT, secondary core check
+python 07_confirmatory_run.py            # ONCE: untouched FORCE leaderboard + hidden confirmation run
+python 08_kgs_external_check.py          # Kansas (KGS) cross-basin descriptive check (requires data_cache/kgs/*.zip)
+python 09_export_las.py                  # export predictions as LAS 2.0 files
+python 10_sensitivity_no_qc.py           # exploratory sensitivity without QC mask
+python 11_exploratory_checks.py          # exploratory feature sets (+RDEP, -DTC) and 90% conformal coverage
+python 12_generate_figures.py            # manuscript figures F1–F10 -> results/figures/ (read-only on results/)
+python 13_hierarchical_ci_sensitivity.py # post hoc hierarchical CI for confirmation H1
+python 14_exploratory_relationships.py   # exploratory covariate vs relation-shift decomposition
+python 15_practical_summary.py           # error budget & paired cross-formation contrasts (Tables 2–3)
+python 16_naive_vs_spatial_validation.py # validation ladder (random rows, LOWO, cluster, cross-formation)
+python 17_plot_validation_ladder.py      # validation ladder figure (F13_validation_ladder)
+python 18_build_manuscript.py            # build rhob_cross_formation_manuscript.docx (requires python-docx)
 ```
-
-Exploratory helper scripts `10_sensitivitas_tanpa_qc.py` (sensitivity without QC mask) and `11_tambahan_eksploratif.py` (additional exploratory checks) are also included.
 
 ## Key files
 | File | Description |
 |---|---|
-| `PROTOKOL_BEKU.md` | Frozen protocol, registered hypotheses, and logged deviations |
-| `j2lib.py` | Data loading, QC, spatial clustering, metrics |
-| `j2models.py` | Gardner, Ridge, HGB, RF, MLP, PI-A, PI-B |
-| `Supplementary_S1_KGS_Well_IDs.csv` | 313 Kansas KGS well identifiers used by `08_kgs_eksternal.py` |
-| `hasil/` | Generated outputs (CSV/JSON/pkl, exported LAS, figures; excluded from git) |
+| `FROZEN_PROTOCOL.md` | Frozen analysis protocol, registered hypotheses, and logged deviations |
+| `rhob_lib.py` | Data loading, QC, spatial clustering, metrics |
+| `rhob_models.py` | Gardner, Ridge, HGB, RF, MLP, PI-A, PI-B |
+| `Supplementary_S1_KGS_Well_IDs.csv` | 313 Kansas KGS well identifiers used by `08_kgs_external_check.py` |
+| `results/` | Generated outputs (CSV/JSON/pkl, exported LAS, figures; excluded from git) |
 | `data_cache/` | Local source-data cache (FORCE NOLD 2.0, RealPore CC BY 4.0, KGS; excluded from git, **never redistribute**) |
 | `.venv/` | Isolated Python environment |
 

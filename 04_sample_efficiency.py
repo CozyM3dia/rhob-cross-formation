@@ -3,8 +3,8 @@ import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
 
-import j2lib as L
-import j2models as M
+import rhob_lib as L
+import rhob_models as M
 
 PRIMARY = ["Sognefjord Fm.", "Statfjord Fm."]
 KS = [0, 1, 2, 4, 8]
@@ -41,7 +41,7 @@ def run(df, tf, src, c, av):
 def main():
     df = pd.read_pickle(L.CACHE / "dev.pkl")
     df = df[df.qc]
-    av = pd.read_csv(L.OUT / "ketersediaan_sumur_qc.csv")
+    av = pd.read_csv(L.OUT / "well_availability_qc.csv")
     jobs = []
     for tf in PRIMARY:
         src = [f for f in PRIMARY if f != tf][0]

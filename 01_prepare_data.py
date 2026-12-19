@@ -3,7 +3,7 @@ import json
 
 import pandas as pd
 
-import j2lib as L
+import rhob_lib as L
 
 L.OUT.mkdir(exist_ok=True)
 manifest = {}
@@ -30,7 +30,7 @@ rows = []
 for (form, well), g in df[df.qc].groupby(["FORMATION", "WELL"]):
     rows.append({"FORMATION": form, "WELL": well, "fam": g.fam.iloc[0], "cluster": int(g.cluster.iloc[0]), "n_qc": len(g), "x": g.X_LOC.mean(), "y": g.Y_LOC.mean(), "dmin": g.DEPTH_MD.min(), "dmax": g.DEPTH_MD.max()})
 av = pd.DataFrame(rows)
-av.to_csv(L.OUT / "ketersediaan_sumur_qc.csv", index=False)
+av.to_csv(L.OUT / "well_availability_qc.csv", index=False)
 summ = av[av.n_qc >= 500].groupby("FORMATION").agg(wells=("WELL", "nunique"), clusters=("cluster", "nunique"), rows=("n_qc", "sum")).sort_values("clusters", ascending=False)
 print(summ.to_string())
 elig = summ[summ.clusters >= 6]

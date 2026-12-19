@@ -1,8 +1,8 @@
-"""Downstream impact (net reservoir, PHIT) and core as secondary external check, from primer predictions."""
+"""Downstream impact (net reservoir, PHIT) and core as secondary external check, from primary predictions."""
 import numpy as np
 import pandas as pd
 
-import j2lib as L
+import rhob_lib as L
 
 RHO_M, RHO_F = 2.65, 1.00
 PHI_CUT, VSH_CUT = 0.10, 0.40
@@ -10,7 +10,7 @@ MODELS = ["ridge", "hgb", "rf", "mlp", "pi_a_sel"]
 
 dev = pd.read_pickle(L.CACHE / "dev.pkl")
 devq = dev[dev.qc]
-pred = pd.read_pickle(L.OUT / "prediksi_primer.pkl")
+pred = pd.read_pickle(L.OUT / "predictions_primary.pkl")
 pred = pred[pred.model.isin(MODELS)]
 gr = devq.set_index(["WELL", "DEPTH_MD", "FORMATION"])["GR"]
 clu = devq.groupby("WELL").cluster.first()
@@ -40,15 +40,15 @@ for (tf, src, w), g in pred.groupby(["target_form", "source", "WELL"]):
         fn = int((~net & net_ref).sum())
         rows.append({"target_form": tf, "source": src, "well": w, "model": model, "n": len(gm), "net_ref_m": net_ref.sum() * step, "net_pred_m": net.sum() * step, "delta_net_m": (net.sum() - net_ref.sum()) * step, "false_res_frac": fp / len(gm), "missed_res_frac": fn / len(gm), "f1": 2 * tp / (2 * tp + fp + fn) if (2 * tp + fp + fn) else np.nan, "phit_mae_pp": 100 * float(np.mean(np.abs(phi - phi_ref))), "phit_bias_pp": 100 * float(np.mean(phi - phi_ref))})
 imp = pd.DataFrame(rows)
-imp.to_csv(L.OUT / "dampak_net_reservoir.csv", index=False)
+imp.to_csv(L.OUT / "net_reservoir_impact.csv", index=False)
 imp["mode"] = np.where(imp.source == "within", "within", "cross")
 s = imp.groupby(["mode", "model"]).agg(n_wells=("well", "nunique"), net_ref_m=("net_ref_m", "median"), delta_net_median_m=("delta_net_m", "median"), delta_net_abs_median_m=("delta_net_m", lambda x: np.median(np.abs(x))), false_res=("false_res_frac", "median"), missed_res=("missed_res_frac", "median"), f1=("f1", "median"), phit_mae_pp=("phit_mae_pp", "median")).round(3)
-s.to_csv(L.OUT / "dampak_ringkasan.csv")
+s.to_csv(L.OUT / "net_reservoir_summary.csv")
 pd.set_option("display.width", 250)
 print(s.to_string())
 
 # Core as secondary external check, identifiable wells only
-shift = pd.read_csv(L.OUT / "core_shift_per_sumur.csv")
+shift = pd.read_csv(L.OUT / "core_shift_per_well.csv")
 shift = shift[shift.identifiable].set_index("well")
 cores = pd.read_pickle(L.CACHE / "core_clean.pkl")
 lg_all = devq.sort_values("DEPTH_MD")
@@ -74,7 +74,7 @@ for (tf, src, w), g in pred[pred.source == "within"].groupby(["target_form", "so
         phi_obs = np.clip((rg - obs) / (rg - RHO_F), 0, 0.6)
         crow.append({"target_form": tf, "well": w, "s_star_m": s_star, "model": model, "n_core": int(ok.sum()), "mae_pred_vs_core_rho": float(np.mean(np.abs(pr - rc))), "mae_logobs_vs_core_rho": float(np.mean(np.abs(obs - rc))), "mae_pred_vs_logobs_rho": float(np.mean(np.abs(pr - obs))), "phi_mae_pred_vs_core_pp": 100 * float(np.mean(np.abs(phi_pred - phic))), "phi_mae_logobs_vs_core_pp": 100 * float(np.mean(np.abs(phi_obs - phic)))})
 cdf = pd.DataFrame(crow)
-cdf.to_csv(L.OUT / "core_cek_eksternal.csv", index=False)
+cdf.to_csv(L.OUT / "core_external_check.csv", index=False)
 if len(cdf):
     print()
     print(cdf.groupby("model")[["mae_pred_vs_core_rho", "mae_logobs_vs_core_rho", "mae_pred_vs_logobs_rho", "phi_mae_pred_vs_core_pp", "phi_mae_logobs_vs_core_pp"]].median().round(3).to_string())
