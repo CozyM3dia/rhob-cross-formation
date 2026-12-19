@@ -1,15 +1,15 @@
-"""Seberapa optimistis validasi naif? Analisis eksploratif, tidak terdaftar.
+"""How optimistic is naive validation? Exploratory analysis, not registered.
 
-Untuk 35 unit primer (sumur uji h di formasi F) membandingkan MAE Ridge dan HGB
-pada tiga skema latih-uji di dalam formasi F:
+For the 35 primary units (test well h in formation F), compares Ridge and HGB MAE
+under three train-test schemes inside formation F:
 
-  acak_baris : 80% baris sumur h masuk data latih, 20% baris acak diuji.
-               Data latih juga memuat semua sumur lain di F.
-  leave_one_well : sumur h dikeluarkan, sumur tetangganya di gugus yang sama tetap ada.
-  gugus      : acuan protokol (hasil/metrik_primer.csv): seluruh gugus spasial h dikeluarkan.
+  acak_baris     : 80% of rows from well h go to training, 20% random rows to test.
+                   Training also includes all other wells in F.
+  leave_one_well : well h is held out, while neighboring wells in the same cluster remain.
+  gugus          : protocol reference (hasil/metrik_primer.csv): entire 20 km cluster of h held out.
 
-Skema lintas formasi juga dibaca dari metrik_primer.csv. Tidak ada model baru.
-Keluaran: hasil/validasi_naif_vs_spasial.csv dan hasil/out_validasi_naif.txt.
+The cross-formation scheme (lintas_formasi) is also read from metrik_primer.csv. No new models.
+Outputs: hasil/validasi_naif_vs_spasial.csv and hasil/out_validasi_naif.txt.
 """
 import os
 

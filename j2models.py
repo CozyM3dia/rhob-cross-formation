@@ -1,4 +1,4 @@
-"""Models for Jurnal 2. Fit only on the training frame passed in."""
+"""Models for cross-formation RHOB reconstruction. Fit only on the training frame passed in."""
 import numpy as np
 import pandas as pd
 import torch

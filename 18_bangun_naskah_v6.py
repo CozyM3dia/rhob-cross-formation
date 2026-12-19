@@ -1,4 +1,4 @@
-"""Build MANUSKRIP_JURNAL2_v6.docx (English) for Artificial Intelligence in Geosciences.
+"""Build rhob_cross_formation_manuscript_v6.docx (English) for Artificial Intelligence in Geosciences.
 
 Updated from v5 after PaperOrchestra Stage 2 (OpenAlex/Crossref) and Stage 5 (Rubric B) audit:
 fixed Wang et al. (2023) arXiv mismatch, separated within-formation H2 bounds from cross-formation Table 3,
@@ -17,7 +17,7 @@ from docx.shared import Cm, Pt, RGBColor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIG = os.path.join(HERE, "hasil", "gambar_naskah")
-OUT = os.path.join(HERE, "MANUSKRIP_JURNAL2_v6.docx")
+OUT = os.path.join(HERE, "rhob_cross_formation_manuscript_v6.docx")
 
 doc = Document()
 sec = doc.sections[0]

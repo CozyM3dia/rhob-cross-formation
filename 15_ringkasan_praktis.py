@@ -1,14 +1,14 @@
-"""Ringkasan praktis dari keluaran yang sudah ada (tidak melatih ulang model).
+"""Practical summary from existing outputs (does not retrain models).
 
-Membaca metrik_primer.csv, metrik_luas.csv, metrik_konfirmatori.csv dan
-menulis hasil/ringkasan_praktis_*.csv. Semua analisis di sini eksploratif
-(tidak terdaftar di PROTOKOL_BEKU.md).
+Reads metrik_primer.csv, metrik_luas.csv, and metrik_konfirmatori.csv and writes
+hasil/ringkasan_praktis_*.csv. All analyses here are exploratory (not registered in
+PROTOKOL_BEKU.md).
 
-1. Anggaran galat: median dan rentang antar-kuartil MAE per unit, dalam dan
-   lintas formasi, plus padanan galat porositas (MAE / 1,65 dalam pp).
-2. Perbandingan berpasangan lintas formasi antara Ridge dan tiap model lain,
-   dengan bootstrap hierarkis ((formasi, gugus), lalu unit — konsisten dengan
-   03_statistik.py dan 13_sensitivitas_hierarkis.py).
+1. Error budget: median and IQR of per-unit MAE within and across formations, plus
+   quartz-equivalent porosity error (MAE / 1.65 in percentage points).
+2. Paired cross-formation comparisons between Ridge and each other model, using a
+   hierarchical bootstrap ((formation, cluster), then unit — consistent with
+   03_statistik.py and 13_sensitivitas_hierarkis.py).
 """
 import os
 
@@ -18,7 +18,7 @@ import pandas as pd
 import j2lib as L
 
 HASIL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hasil")
-RHO_RANGE = 2.65 - 1.00  # penyebut PHIT = (2,65 - rho)/1,65, dibekukan di protokol
+RHO_RANGE = 2.65 - 1.00  # denominator of PHIT = (2.65 - rho)/1.65, frozen in protocol
 B = 2000
 SEED = 12345
 MODELS = ["gardner", "ridge", "hgb", "rf", "mlp"]
@@ -44,7 +44,7 @@ def load(name):
         tests = pd.concat([pd.read_pickle(L.CACHE / f"{n}.pkl").query("qc") for n in ("leaderboard", "hidden")])
         tests = tests[~tests.WELL.isin(dev_wells)]
         cl = L.spatial_clusters(tests[tests.WELL.isin(set(d["well"]))])
-        assert not (set(d["well"]) - set(cl)), "sumur konfirmasi tanpa koordinat"
+        assert not (set(d["well"]) - set(cl)), "confirmation wells missing coordinates"
         d["grp"] = d["well"].map(cl)
     d["grp"] = d["form"].astype(str) + "|" + d["grp"].astype(str)  # (formation, cluster) matches 03_statistik.py & 13_sensitivitas_hierarkis.py
     d["unit"] = d["well"].astype(str) + "|" + d["form"].astype(str)

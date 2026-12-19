@@ -1,49 +1,45 @@
-# Pipeline Jurnal 2 — cara mengulang
+# Analysis pipeline — reproduction guide
 
-Semua skrip memakai `.venv` di folder ini (Python 3.11, torch CPU). Jalankan dari folder `Jurnal 2`.
+All scripts use a local Python virtual environment (`.venv`, Python 3.11, CPU PyTorch). Run them from the repository root:
 
 ```bash
-.venv/Scripts/python.exe 01_siapkan_data.py          # unduh + hash FORCE/RealPore, QC, gugus spasial
-.venv/Scripts/python.exe 02_eksperimen.py primer     # Sognefjord/Statfjord, semua model, λ bersarang, stress test
-.venv/Scripts/python.exe 02_eksperimen.py luas       # 20 formasi, within vs pooled-other (replikasi)
-.venv/Scripts/python.exe 03_statistik.py primer      # H1-H6, Holm, bootstrap hierarkis
+.venv/Scripts/python.exe 01_siapkan_data.py             # download + hash FORCE/RealPore, QC, spatial clusters
+.venv/Scripts/python.exe 02_eksperimen.py primer        # primary pair (Sognefjord/Statfjord), all models, inner lambda, stress test
+.venv/Scripts/python.exe 02_eksperimen.py luas          # broad replication (20 formations, within vs pooled other)
+.venv/Scripts/python.exe 03_statistik.py primer         # H1–H6, Holm correction, hierarchical bootstrap
 .venv/Scripts/python.exe 03_statistik.py luas
-.venv/Scripts/python.exe 04_sample_efficiency.py     # H7
-.venv/Scripts/python.exe 05_dampak_dan_core.py       # net reservoir, PHIT, core sebagai cek eksternal
-.venv/Scripts/python.exe 06_core_shift.py            # pergeseran core-log per sumur (data-driven)
-.venv/Scripts/python.exe 07_konfirmatori.py          # SEKALI: leaderboard + hidden test FORCE
-.venv/Scripts/python.exe 08_kgs_eksternal.py         # Kansas (KGS), basin berbeda
-.venv/Scripts/python.exe 09_ekspor_las.py            # LAS prediksi untuk IP/Petrel
-.venv/Scripts/python.exe 12_gambar_naskah.py         # gambar naskah F1–F10 → hasil/gambar_naskah/ (hanya baca hasil/, tanpa eksperimen ulang)
-.venv/Scripts/python.exe 13_sensitivitas_hierarkis.py # post hoc: CI H1 konfirmasi hierarkis (hanya baca hasil/ dan data_cache/)
+.venv/Scripts/python.exe 04_sample_efficiency.py        # H7 (adding k target-formation wells)
+.venv/Scripts/python.exe 05_dampak_dan_core.py          # net reservoir, PHIT, secondary core check
+.venv/Scripts/python.exe 06_core_shift.py               # data-driven core-to-log depth shift per well
+.venv/Scripts/python.exe 07_konfirmatori.py             # ONCE: untouched FORCE leaderboard + hidden confirmation run
+.venv/Scripts/python.exe 08_kgs_eksternal.py            # Kansas (KGS) cross-basin descriptive check
+.venv/Scripts/python.exe 09_ekspor_las.py               # export predictions as LAS files
+.venv/Scripts/python.exe 12_gambar_naskah.py            # manuscript figures F1–F10 -> hasil/gambar_naskah/ (read-only on hasil/)
+.venv/Scripts/python.exe 13_sensitivitas_hierarkis.py   # post hoc hierarchical CI for confirmation H1
+.venv/Scripts/python.exe 14_relasi_eksploratif.py       # exploratory relationship checks
+.venv/Scripts/python.exe 15_ringkasan_praktis.py        # error budget & paired cross-formation contrasts (Tables 2–3)
+.venv/Scripts/python.exe 16_validasi_naif_vs_spasial.py # validation ladder (random rows, LOWO, cluster, cross-formation)
+.venv/Scripts/python.exe 17_gambar_validasi.py          # validation ladder figure (F13_tangga_validasi)
+.venv/Scripts/python.exe 18_bangun_naskah_v6.py         # build manuscript Word document (v6)
 ```
-Skrip `10_sensitivitas_tanpa_qc.py` dan `11_tambahan_eksploratif.py` juga ada di folder ini (analisis eksploratif).
 
-## Interactive Petrophysics (via MCP IP)
-Database proyek IP: `ip_db/` (salinan templat bawaan IP + sumur kita; tiga sumur contoh IP tetap ada). Skrip yang dijalankan di dalam IP:
-- `ip_import_prediksi.py`: impor LAS observasi + prediksi sebagai sumur IP (set `OBS`, `PRED_WITHIN`, `PRED_CROSS`).
-- Alur porositas IP (`ip_porosity_workflow`) menghasilkan set `PETRO_OBS`, `PETRO_W_RDG`, `PETRO_W_MLP`, `PETRO_X_RDG`, `PETRO_X_MLP` (kurva BHF, VSH, PHID, PHIT, PHIE).
-- `ip_batch_siapkan.py` (manifest 35 unit, venv) dan `ip_batch_impor.py` (dijalankan di dalam IP per potongan: `START, END = 2, 20; exec(open(...).read())`): impor batch semua target primer + paritas. Ringkasan: `hasil/ip_data/ringkasan_batch.csv`.
-- `ip_plot_log.py`: tampilan log dari kurva IP ke `hasil/gambar_ip/*.png`.
-Sumur IP: 35 unit primer (`31/3-3`, `25/5-1`, dan 33 sumur `<sumur> [<formasi>]`). Gambar tambahan dari kurva IP (dibuat oleh Python di dalam IP, bukan screenshot GUI): `hasil/gambar_ip/crossplot_histogram_RHOB_25_5-1_31_3-3.png` (crossplot RHOB terukur vs Ridge dan histogram residual, QC |DRHO| ≤ 0,15) dan `drho_qc_31_3-1_Statfjord.png` (contoh QC DRHO). Crossplot GUI IP (screenshot layar lewat computer use, tanpa filter QC DRHO): `GUI_IP_crossplot_{25_5-1,31_3-3}_RHOB_{WRDG,XRDG}_vs_RHOB.png`. Histogram GUI selisih (kurva `OBS:RES_WRDG` / `OBS:RES_XRDG` = prediksi − terukur, dibuat di `ip_db` dengan QC |DRHO| ≤ 0,15): `GUI_IP_histogram_{25_5-1,31_3-3}_RES_{WRDG,XRDG}.png`. Kurva RES hanya ada di database IP, tidak di LAS. Screenshot GUI: `hasil/gambar_ip/GUI_IP_log_*.png` (dan `*_computer_use.png`, diambil 28 Okt 2026 lewat computer use); format plot `J2_RHOB_PHIT.plt` (File → Load Plot Format). Buka folder `ip_db` di IP untuk melihat sumur dan membuat plot log dengan template IP sendiri.
+Exploratory helper scripts `10_sensitivitas_tanpa_qc.py` (sensitivity without QC mask) and `11_tambahan_eksploratif.py` (additional exploratory checks) are also included.
 
-## Berkas
-| Berkas | Isi |
+## Key files
+| File | Description |
 |---|---|
-| `PROTOKOL_BEKU.md` | Protokol dan hipotesis terdaftar, plus penyimpangan |
-| `j2lib.py` | Data, QC, gugus spasial, metrik |
+| `PROTOKOL_BEKU.md` | Frozen protocol, registered hypotheses, and logged deviations |
+| `j2lib.py` | Data loading, QC, spatial clustering, metrics |
 | `j2models.py` | Gardner, Ridge, HGB, RF, MLP, PI-A, PI-B |
-| `hasil/` | Semua keluaran (CSV/JSON/pkl, LAS ekspor). `manifest_data.json` berisi SHA-256 data |
-| `data_cache/` | Salinan lokal data sumber (FORCE NOLD 2.0, RealPore CC-BY 4.0, KGS). **Jangan diredistribusi** |
-| `.venv/` | Environment terisolasi |
+| `Supplementary_S1_KGS_Well_IDs.csv` | 313 Kansas KGS well identifiers used by `08_kgs_eksternal.py` |
+| `hasil/` | Generated outputs (CSV/JSON/pkl, exported LAS, figures; excluded from git) |
+| `data_cache/` | Local source-data cache (FORCE NOLD 2.0, RealPore CC BY 4.0, KGS; excluded from git, **never redistribute**) |
+| `.venv/` | Isolated Python environment |
 
-## Pustaka
-`pustaka/DAFTAR_PUSTAKA.md` (status tiap makalah), `pustaka/references.bib`, `pustaka/pdf/` (14 PDF terbuka terverifikasi), `pustaka/oilcoder/main.zip` (hanya dibaca, tidak dijalankan). Skrip: `pustaka_cek.py` (cek OA), `pustaka_unduh.py` (unduh legal + verifikasi judul).
+## Licenses and attribution
+- **FORCE 2020**: NOLD 2.0 and CC BY 4.0 (https://doi.org/10.5281/zenodo.4351156).
+- **RealPore v1**: © GeoProvider (https://geoprovider.no/), CC BY 4.0 (https://doi.org/10.5281/zenodo.4419060).
+- **Kansas Geological Survey (KGS) LAS**: public wireline archive (https://www.kgs.ku.edu/Magellan/Logs/index.html); archive terms prohibit repackaging or resale, so raw LAS files are used locally only and not redistributed.
 
-## Lisensi dan atribusi
-- FORCE 2020: NOLD 2.0 (Zenodo 4351156). RealPore: © GeoProvider https://geoprovider.no/ , CC-BY 4.0 (Zenodo 4419060).
-- KGS LAS: data publik Kansas Geological Survey; halaman arsip melarang pengemasan ulang atau penjualan. Hanya dipakai untuk analisis lokal.
-- OilCoder (MIT menurut README) hanya disitasi; tidak ada kode yang disalin.
-
-## Reprodusibilitas
-Seed model dan sampling tetap (`seed=1` untuk sampel baris, `seed=0..2` untuk MLP, `random_state=0` untuk HGB/RF). Hasil MLP bisa berbeda tipis antar versi torch/CPU. Versi paket tercatat di `.venv`.
+## Reproducibility
+Model and sampling seeds are fixed (`seed=1` for row sampling, `seed=0..2` for MLP, `random_state=0` for HGB/RF). Minor numerical differences can occur for the MLP across PyTorch/CPU versions. Package versions are pinned in `requirements.txt`.

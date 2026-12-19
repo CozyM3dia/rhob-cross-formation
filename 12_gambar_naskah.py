@@ -1,10 +1,10 @@
-"""Gambar naskah Jurnal 2 (F1-F10).
+"""Manuscript figures (F1-F10) for cross-formation RHOB reconstruction.
 
-Hanya membaca keluaran yang sudah ada di hasil/ dan pickle di data_cache/. Tidak menjalankan ulang
-eksperimen, model, atau uji statistik. Keluaran: hasil/gambar_naskah/F*.png (300 dpi) dan F*.pdf,
-serta ringkasan_gambar.json (jumlah n dan angka yang dicetak di keterangan).
+Reads only existing outputs in hasil/ and cached pickles in data_cache/. Does not rerun
+experiments, models, or statistical tests. Outputs: hasil/gambar_naskah/F*.png (300 dpi),
+F*.pdf, and ringkasan_gambar.json (sample counts and numbers cited in captions).
 
-Label bahasa Inggris, palet Okabe-Ito. Status tiap gambar (terdaftar/eksploratif) ditulis di keterangan.
+English labels, Okabe-Ito palette. Status of each figure (registered/exploratory) is noted in its caption.
 """
 import json
 import os
@@ -96,7 +96,7 @@ def paired_mae(model):
     return w.loc[idx], c.loc[idx]
 
 
-# ---------- F1: peta sumur + skema split ----------
+# ---------- F1: well map + split scheme ----------
 def fig_f1():
     dev = pd.read_pickle(f"{DC}/dev.pkl")[["WELL", "X_LOC", "Y_LOC"]].drop_duplicates("WELL")
     lb = pd.read_pickle(f"{DC}/leaderboard.pkl")[["WELL", "X_LOC", "Y_LOC"]].drop_duplicates("WELL")
@@ -104,7 +104,7 @@ def fig_f1():
     test = pd.concat([lb, hd]).drop_duplicates("WELL")
     RINGKASAN["f1_force_train_wells"] = int(len(dev))
     RINGKASAN["f1_test_wells_lb_hidden"] = int(len(test))
-    # 25/11-24 ada di leaderboard/hidden tetapi tidak punya unit yang lolos 07_konfirmatori
+    # 25/11-24 appears in leaderboard/hidden but has no unit passing 07_konfirmatori
     test = test[test["WELL"].isin(mk["well"].unique())]
     RINGKASAN["f1_test_wells_used_konf"] = int(len(test))
     prim = ket.merge(units, left_on=["FORMATION", "WELL"], right_on=["target_form", "well"])
@@ -208,14 +208,14 @@ def h1_primer_or_luas(df):
 
 
 def konf_h1(model):
-    # Nilai diambil dari keluaran 07_konfirmatori.py (dibaca, tidak dihitung ulang).
+    # Values read directly from 07_konfirmatori.py output (not recomputed).
     pat = re.compile(rf"H1 {model}: n=(\d+) median\(cross-within\)=(-?[\d.]+) CI\[(-?[\d.]+),(-?[\d.]+)\]")
     for line in open(os.path.join(H, "hipotesis_konfirmatori.txt"), encoding="utf-8"):
         m = pat.match(line)
         if m:
             assert int(m.group(1)) == 71, (model, m.group(1))
             return float(m.group(2)), float(m.group(3)), float(m.group(4))
-    raise ValueError(f"H1 {model} tidak ditemukan di hipotesis_konfirmatori.txt")
+    raise ValueError(f"H1 {model} not found in hipotesis_konfirmatori.txt")
 
 
 def fig_f3():
@@ -393,7 +393,7 @@ def fig_f7():
     save(fig, "F7_kansas")
 
 
-# ---------- F8: dampak net reservoir ----------
+# ---------- F8: net reservoir impact ----------
 def fig_f8():
     mods = [("ridge", "Ridge"), ("hgb", "HGB"), ("rf", "RF"), ("mlp", "MLP"), ("pi_a_sel", "PI-A")]
     dz = dn.copy()

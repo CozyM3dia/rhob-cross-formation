@@ -1,4 +1,4 @@
-"""Gambar tangga validasi dari hasil/validasi_naif_vs_spasial.csv (analisis eksploratif)."""
+"""Validation ladder figure from hasil/validasi_naif_vs_spasial.csv (exploratory analysis)."""
 import matplotlib
 
 matplotlib.use("Agg")

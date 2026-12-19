@@ -1,4 +1,4 @@
-"""Shared helpers for Jurnal 2: data cache, QC, spatial groups, models, metrics.
+"""Shared helpers for cross-formation RHOB reconstruction: data cache, QC, spatial groups, models, metrics.
 
 Everything here follows PROTOKOL_BEKU.md. No function reads test-well RHOB to fit anything.
 """

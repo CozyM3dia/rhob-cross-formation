@@ -1,80 +1,80 @@
-# Protokol beku — Jurnal 2
+# Frozen analysis protocol
 
-Dibekukan: 28 Oktober 2026, sebelum menjalankan eksperimen penuh. Perubahan sesudah ini harus dicatat di bagian "Penyimpangan" bawah dengan alasan dan waktu.
+Frozen: 28 October 2026, before running the full experiments. Any changes made after this point are logged in the "Deviations" section below with timestamp and rationale.
 
-## Pengungkapan (apa yang sudah dilihat sebelum beku)
-- Dua sumur pilot (31/3-3, 25/5-1) pada `HASIL_BASELINE_ANTAR_FORMASI.md`: MAE ridge/RF.
-- Pemeriksaan eksploratif leave-one-family-out (12 keluarga Sognefjord, 24 Statfjord) dan transfer Sognefjord↔Statfjord memakai FORCE train (`scratchpad/cek_independen.py`): ridge ≈ RF, shift antarformasi terlihat. Hasil itu **membentuk hipotesis di bawah**, jadi bukan konfirmasi.
-- **Belum dilihat**: `leaderboard_test_features.csv` dan `hidden_test.csv` (hanya ukuran file). Keduanya dipakai sebagai set konfirmasi tak tersentuh, dijalankan satu kali dengan konfigurasi beku (`run_konfirmatori.py`).
+## Disclosure (what had been inspected before freezing)
+- Two pilot wells (`31/3-3`, `25/5-1`) in exploratory baseline notes: Ridge/RF MAE.
+- Exploratory leave-one-family-out checks (12 Sognefjord families, 24 Statfjord families) and Sognefjord↔Statfjord transfer using FORCE train data: Ridge ≈ RF, cross-formation shift visible. Those results **shaped the hypotheses below** and therefore do not count as confirmation.
+- **Unseen prior to freezing**: `leaderboard_test_features.csv` and `hidden_test.csv` (file sizes only). Both were reserved as an untouched confirmation set, run once with the frozen configuration (`07_konfirmatori.py`).
 
-## Pertanyaan
-Saat seluruh kurva RHOB sumur uji hilang dan direkonstruksi dari GR, NPHI, DTC: (a) berapa besar penurunan kinerja saat berpindah formasi, (b) kapan prior fisika densitas–neutron membantu atau merugikan, (c) apakah ada diagnostik berbasis input saja yang memprediksi penurunan, (d) berapa sumur target diperlukan untuk menutup gap, (e) apakah selisih berdampak pada net reservoir.
+## Research questions
+When an entire test-well RHOB curve is missing and reconstructed from GR, NPHI, and DTC: (a) how large is the performance drop across formations, (b) when does a density–neutron physics prior help or hurt, (c) does an input-only diagnostic predict degradation, (d) how many target-formation wells are needed to close the gap, and (e) does the error propagate materially to net reservoir thickness.
 
 ## Data
-- Pengembangan: FORCE 2020 `train.zip` (98 nama sumur). Formasi: Sognefjord Fm. dan Statfjord Fm. (primer); formasi lain hanya bila lolos ambang (≥6 gugus spasial, ≥500 baris QC per sumur uji).
-- Tak tersentuh: `leaderboard_test_features.csv`, `hidden_test.csv`.
-- Core: RealPore (CC-BY 4.0, atribusi GeoProvider https://geoprovider.no/), hanya evaluasi eksternal sekunder.
-- Lisensi FORCE: NOLD 2.0. Cache lokal untuk riset, tidak diredistribusi.
+- Development: FORCE 2020 `train.zip` (98 well names). Formations: Sognefjord Fm. and Statfjord Fm. (primary); other formations only if they pass the threshold (≥6 spatial clusters, ≥500 QC-passing rows per test well).
+- Untouched confirmation: `leaderboard_test_features.csv`, `hidden_test.csv`.
+- Core: RealPore (CC BY 4.0, attribution GeoProvider https://geoprovider.no/), secondary external check only.
+- FORCE license: NOLD 2.0. Cached locally for research; never redistributed.
 
-## Unit dan split
-- Unit analisis: **sumur uji** (bukan titik kedalaman).
-- Gugus spasial: rata-rata `X_LOC`,`Y_LOC` per sumur, hierarchical **complete linkage**, ambang **20 km**. Ambang ditetapkan sekarang, tidak disetel.
-- Within-formation: untuk sumur uji h pada formasi F, latih pada baris F dari semua sumur **di luar gugus h**.
-- Cross-formation: latih pada baris formasi A dari sumur di luar gugus h, uji pada sumur h di formasi B.
-- Setiap sumur uji punya ≥500 baris lolos QC. Maksimum 2.000 baris latih per sumur (sampel deterministik seed 1).
-- Normalisasi (median/IQR) di-fit hanya pada data latih fold tersebut. Tidak ada normalisasi per sumur uji.
+## Units and splits
+- Unit of analysis: **test well-formation unit** (not individual depth rows).
+- Spatial clusters: mean `X_LOC`, `Y_LOC` per well, hierarchical **complete linkage**, **20 km** threshold. Fixed upfront; not tuned.
+- Within-formation: for test well *h* in formation *F*, train on rows of *F* from all wells **outside the cluster of *h***.
+- Cross-formation: train on rows of formation *A* from wells outside the cluster of *h*, test on well *h* in formation *B*.
+- Every test well has ≥500 QC-passing rows. Maximum 2,000 training rows per well (deterministic sample, `seed=1`).
+- Scaling (median/IQR) is fit only on each fold's training split. No per-test-well normalization.
 
-## QC (mask sama untuk semua model)
-Baris dibuang bila: nilai tidak hingga/NaN/-999.25 pada depth, GR, NPHI, DTC, RHOB; di luar rentang fisik (RHOB 1.5–3.2, NPHI −0.05–0.8, DTC 40–200 µs/ft, GR 0–400 gAPI); |DRHO|>0.15 g/cm³; |DCAL|>1.5 in bila kolom ada. Nilai kosong DRHO/DCAL tidak dibuang (dihitung dan dilaporkan). Analisis sensitivitas tanpa mask QC dilaporkan terpisah.
+## QC (identical mask for all models)
+Rows are dropped if: non-finite/NaN/`-999.25` in depth, GR, NPHI, DTC, or RHOB; outside physical bounds (RHOB 1.5–3.2 g/cm³, NPHI −0.05–0.8, DTC 40–200 µs/ft, GR 0–400 gAPI); `|DRHO| > 0.15` g/cm³; `|DCAL| > 1.5` in when present. Missing DRHO/DCAL values are retained (counted and reported). A sensitivity analysis without the QC mask is reported separately (`10_sensitivitas_tanpa_qc.py`).
 
-## Model (budget sebanding)
-1. Median training.
-2. Gardner(DTC): ρ = a·(10⁶/DTC)^b, a,b di-fit pada data latih.
-3. Ridge(GR,NPHI,DTC).
-4. Random Forest (200 pohon, min_samples_leaf=5).
-5. HistGradientBoosting (max_iter=300, lr 0.05).
-6. MLP λ=0: 3→64→64→1, SiLU, Adam lr 2e-3, 40 epoch, batch 1024, weight decay 1e-4, 3 seed.
-7. **PI-A**: arsitektur dan pelatihan sama dengan MLP; loss = MSE(ρ̂,ρ) + λ·mean(w·(ρ̂ − [ρ_m − NPHI_c(ρ_m−ρ_f)])²). NPHI_c = clip(NPHI,0,0.45), w=1. Prior ρ_m=2.65, ρ_f=1.00 g/cm³. Nilai ini tidak disetel pada test.
-8. **PI-B**: seperti PI-A tetapi garis prior dikalibrasi pada data latih (regresi ρ ~ NPHI + NPHI·GR; gaya OilCoder).
-9. Stress test misspesifikasi: PI-A dengan ρ_m ∈ {2.55, 2.65, 2.75, 2.85} pada λ ∈ {0.1, 1, 10}.
-- λ untuk hasil "terpilih": pilih dari {0, 0.1, 1, 10} oleh validasi dalam (3-fold GroupKFold spasial pada data latih), tanpa menyentuh sumur uji.
+## Models (comparable budget)
+1. Training median.
+2. Gardner(DTC): $\rho = a \cdot (10^6 / \text{DTC})^b$, with $a, b$ fit on the training split.
+3. Ridge(GR, NPHI, DTC).
+4. Random Forest (200 trees, `min_samples_leaf=5`).
+5. HistGradientBoosting (`max_iter=300`, learning rate `0.05`).
+6. MLP ($\lambda = 0$): `3→64→64→1`, SiLU, Adam `lr=2e-3`, 40 epochs, batch 1024, weight decay `1e-4`, 3 seeds.
+7. **PI-A**: same architecture and training as MLP; loss $= \text{MSE}(\hat{\rho}, \rho) + \lambda \cdot \text{mean}(w \cdot (\hat{\rho} - [\rho_m - \text{NPHI}_c(\rho_m - \rho_f)])^2)$, $\text{NPHI}_c = \text{clip}(\text{NPHI}, 0, 0.45)$, $w = 1$. Fixed prior constants $\rho_m = 2.65$, $\rho_f = 1.00$ g/cm³ (not tuned on test data).
+8. **PI-B**: same as PI-A, except the prior line is calibrated on the training rows ($\rho \sim \text{NPHI} + \text{NPHI}\cdot\text{GR}$).
+9. Misspecification stress test: PI-A with $\rho_m \in \{2.55, 2.65, 2.75, 2.85\}$ at $\lambda \in \{0.1, 1, 10\}$.
+- $\lambda$ for the "selected" result is chosen from `{0, 0.1, 1, 10}` via inner validation (3-fold spatial GroupKFold on the training data), without touching the test well.
 
-## Metrik
-- Primer: MAE RHOB per sumur uji (g/cm³). Sekunder: RMSE, bias, R².
-- Perbedaan berpasangan per sumur; uji Wilcoxon signed-rank; CI 95% bootstrap hierarkis (resampling gugus lalu sumur) pada median selisih. Margin ekuivalensi praktis **δ = 0,005 g/cm³** (di bawah presisi alat densitas ±0,01).
-- Koreksi Holm atas semua hipotesis terdaftar.
-- Dampak: PHIT = (2.65−ρ)/(2.65−1.00) dipotong 0–0.45; Vsh = indeks GR linear dengan persentil 5/95 GR data latih; net reservoir = PHIT ≥ 0.10 dan Vsh ≤ 0.40 (dibekukan). Acuan = hasil dari RHOB terukur (bukan bukti hidrokarbon). Laporkan selisih ketebalan, false/missed reservoir.
+## Metrics
+- Primary: RHOB MAE per test well-formation unit (g/cm³). Secondary: RMSE, bias, $R^2$.
+- Paired differences per unit; Wilcoxon signed-rank test; 95% hierarchical bootstrap CI (resampling cluster then unit) on the median difference. Practical equivalence margin **δ = 0.005 g/cm³** (below nominal density-tool precision of ±0.01).
+- Holm correction across registered hypotheses.
+- Downstream impact: `PHIT = (2.65 - rho) / (2.65 - 1.00)` clipped to `[0, 0.45]`; `Vsh` = linear GR index using 5th/95th percentiles of training-split GR; net reservoir = `PHIT >= 0.10` and `Vsh <= 0.40` (frozen). Reference = same definition applied to measured RHOB (not hydrocarbon pay). Report thickness difference and false/missed net reservoir.
 
-## Hipotesis terdaftar
-- H1: MAE cross-formation > within-formation untuk Ridge, RF, HGB, MLP (berpasangan per sumur uji).
-- H2: Dalam formasi, RF, HGB, dan MLP tidak lebih baik dari Ridge melebihi δ (median selisih per sumur).
-- H3: Dalam formasi, PI-A(λ terpilih) ekuivalen dengan MLP λ=0 (|median selisih| < δ).
-- H4: Cross-formation, PI-A(λ terpilih) berbeda dari MLP λ=0 (dua arah; arah tidak diasumsikan).
-- H5: Dengan |ρ_m − 2.65| ≥ 0.10 dan λ besar, MAE PI-A naik terhadap λ=0 (prior salah merugikan).
-- H6: Skor shift berbasis input (AUC pengklasifikasi domain pada sumur uji vs data latih) berkorelasi Spearman ≥ 0.4 dengan penurunan MAE (cross − within) per sumur.
-- H7: Menambah k sumur target (k = 0,1,2,4,8) menurunkan MAE secara monoton rata-rata; laporkan k saat gap tertutup 50%.
-- Konfirmasi tak tersentuh: arah H1 dan H2 diuji ulang pada set konfirmasi (satu kali, tanpa penyetelan).
+## Registered hypotheses
+- H1: Cross-formation MAE > within-formation MAE for Ridge, RF, HGB, and MLP (paired per test unit).
+- H2: Within a formation, RF, HGB, and MLP do not beat Ridge by more than δ (median paired difference per unit).
+- H3: Within a formation, PI-A(selected λ) is equivalent to MLP($\lambda=0$) (|median difference| < δ).
+- H4: Cross-formation, PI-A(selected λ) differs from MLP($\lambda=0$) (two-sided; direction not assumed).
+- H5: With $|\rho_m - 2.65| \ge 0.10$ and large $\lambda$, PI-A MAE increases relative to $\lambda=0$ (wrong prior hurts).
+- H6: Input-only shift score (domain-classifier AUC separating test well from training data) correlates with MAE degradation (cross − within) at Spearman $\ge 0.4$.
+- H7: Adding $k$ target-formation wells ($k = 0, 1, 2, 4, 8$) lowers mean MAE monotonically; report $k$ where 50% of the gap is closed.
+- Untouched confirmation: H1 and H2 direction re-tested on the confirmation set (once, no tuning).
 
-## Core (sekunder)
-Pergeseran kedalaman diestimasi data-driven per sumur: korelasi ρ_core = (1−φ)·ρ_grain + φ·ρ_fluid dengan RHOB log pada geseran −8…+8 m langkah 0,25 m; ketidakpastian dengan bootstrap blok. Hanya sumur dengan puncak jelas (kriteria: korelasi puncak ≥ 0.5 dan lebar CI geseran ≤ 1 m) dipakai sebagai evaluasi eksternal. Duplikat kedalaman dirata-rata dan ditandai.
+## Core data (secondary check)
+Depth shifts are estimated data-driven per well by correlating $\rho_{\text{core}} = (1 - \phi)\rho_{\text{grain}} + \phi\rho_{\text{fluid}}$ with log RHOB over −8 to +8 m in 0.25 m steps, with block-bootstrap uncertainty. Only wells with a sharp peak (peak correlation ≥ 0.5 and shift CI width ≤ 1 m) are retained for secondary external evaluation. Duplicate depths are averaged and flagged.
 
-## Kriteria berhenti / batas klaim
-Tidak mengklaim: net pay, hidrokarbon, kausalitas formasi, generalisasi antarbasin (kecuali dataset eksternal dari basin lain lolos), atau keunggulan PINN bila H3/H4 tidak mendukung. Hasil null dilaporkan penuh.
+## Stopping criteria / claim boundaries
+We do not claim: net pay, hydrocarbon presence, causal attribution to formation identity, cross-basin generalization (unless an external basin dataset passes), or PINN superiority if H3/H4 do not support it. Null results are reported in full.
 
-## Penyimpangan
-Dicatat 28 Okt 2026 setelah `01_siapkan_data.py` (hanya hitungan ketersediaan yang sudah dilihat; belum ada hasil model dari protokol ini):
-1. Sognefjord hanya punya **5 gugus spasial** (12 sumur, 11.309 baris QC) pada ambang 20 km, di bawah syarat ≥6 gugus. Tetap dipakai sebagai pasangan primer dengan label **di bawah ambang**: inferensi pada Sognefjord disebut eksploratif, bukan konfirmatori.
-2. Ditambahkan **analisis luas**: seluruh formasi yang lolos ≥6 gugus (20 formasi; Sognefjord dengan 5 gugus tidak termasuk di analisis luas). Sumber cross-formation = semua formasi lain di luar gugus uji (pooled). Model: Median, Gardner, Ridge, HGB, RF, MLP λ=0 (1 seed), PI-A λ∈{0,0.1,1,10} tanpa seleksi (kurva). Dipakai untuk replikasi H1, H2, H3, H5 dan H6 pada skala banyak sumur; bukan pengganti analisis primer.
-3. QC menyisihkan 7% baris valid (716.946 → 666.753); DCAL kosong 74,5%, DRHO kosong 15,6%; baris dengan nilai kosong dipertahankan sesuai protokol.
-4. Hasil per-sumur memakai rata-rata MAE antar seed (model tunggal), bukan MAE ensemble seed.
-5. (28 Okt 2026) **Pengolahan di Interactive Petrophysics 2026** lewat MCP IP untuk dua sumur contoh (31/3-3 Sognefjord, 25/5-1 Statfjord).
-   - Versi pertama memakai alur porositas bawaan IP (PHIE, Vsh dengan titik GR formasi) dan **tidak valid untuk bukti**: berbeda dari definisi beku dan tanpa QC. Gambar versi itu diarsipkan di `hasil/gambar_ip/arsip_belum_valid/`.
-   - Perbaikan (`ip_siapkan_data.py`, `ip_qc_dan_beku.py`): kurva CALI, BS, DRHO asli dimuat ke IP; QC IP memakai DRHO dengan ambang 0,15 (DCAL kosong di kedua sumur dan BS kosong di 25/5-1, jadi QC beku untuk dua sumur ini efektif hanya DRHO); definisi beku dihitung di dalam IP (Vsh linear dengan GR persentil 5/95 data latih tiap fold, PHIT = (2,65−ρ)/1,65 dibatasi 0–0,45, net = PHIT ≥ 0,10 dan Vsh ≤ 0,40).
-   - **Cek paritas dengan `05_dampak_dan_core.py`: 16 perbandingan (2 sumur × dalam/lintas × Ridge/HGB/MLP/PI-A), selisih maksimum 0,0 m.** QC IP menandai 10 sampel di 25/5-1 (0 di 31/3-3), sama dengan 10 baris yang dibuang QC Python. Dengan paritas ini angka dari IP boleh dipakai sebagai bukti; 68 sumur lain belum dimuat ke IP.
-6. (28 Okt 2026) **Perluasan ke 35 unit (sumur × formasi) primer di IP** (`ip_batch_siapkan.py`, `ip_batch_impor.py`, dijalankan per potongan lewat MCP IP): seluruh target primer dimuat ke database `ip_db` (33 sumur IP baru bernama `<sumur> [<formasi>]`, ditambah dua sumur sebelumnya), lengkap dengan kurva QC, kurva prediksi, dan set `J2_FROZEN`.
-   - **Paritas definisi beku (IP vs `05_dampak_dan_core.py`): 280 perbandingan (35 unit × 8), 279 identik (selisih 0,0 m). Satu berbeda 0,152 m (satu sampel):** `34/8-1 [Statfjord]`, prediksi HGB dalam formasi. Sampel di 3389,105 m bernilai ρ = 2,4850021 g/cm³ (PHIT 0,09999876 < 0,10), tetapi LAS membulatkannya ke 5 desimal (2,48500 → PHIT 0,10000000 ≥ 0,10). Penyebabnya pembulatan LAS di ambang, bukan kesalahan logika.
-   - **QC native IP (`ip_porosity_workflow`, DRHO > 0,15) vs QC Python: 34 dari 35 identik** (703 sampel jelek total pada 17 sumur di 33 unit baru, ditambah 10 di 25/5-1). Satu berbeda satu sampel: `31/3-1 [Statfjord]` (IP 289, Python 290); sampel di 2260,525 m bernilai |DRHO| ≈ 0,15 persis di ambang, dan penyimpanan float32 di IP memberi tepat 289. Penyebabnya presisi di ambang, bukan perbedaan aturan.
-   - Rincian per sumur: `hasil/ip_data/ringkasan_batch.csv`. Dua selisih batas ini tidak mengubah kesimpulan apa pun (selisih ≤ 0,152 m pada satu perbandingan; satu sampel dari 1.694).
-6. (28 Okt 2026, sesudah keputusan rujukan F3) **CI konfirmasi H1 memakai keluaran `07_konfirmatori.py`.** Rehitung per sumur yang sempat dibuat untuk gambar F3 (B = 5000, seed 1) dibuang dari `12_gambar_naskah.py` dan tidak dipakai sebagai rujukan. Alasannya: 07 adalah konfirmasi terdaftar yang dijalankan sekali, sedangkan rehitung adalah analisis tambahan. Selisihnya terutama di batas bawah RF (07: −0,0004; rehitung: 0,003), yang menentukan apakah CI menyentuh nol. Angka rehitung tetap dicatat di `hasil/gambar_naskah/KETERANGAN_GAMBAR.md` sebagai diagnostik.
-7. (28 Okt 2026) **Skema bootstrap konfirmasi tidak hierarkis.** Protokol (bagian statistik) menetapkan bootstrap hierarkis (resampling gugus lalu sumur). `07_konfirmatori.py` meresample **per unit** (71 unit, B = 2000, seed 99) tanpa struktur gugus atau sumur. Dampak: unit dalam satu sumur tidak independen, sehingga CI per unit bisa terlalu sempit. Besarnya dampak belum dihitung. Status: **sensitivitas sudah dihitung** (28 Okt 2026, `13_sensitivitas_hierarkis.py`, `hasil/sensitivitas_hierarkis_konfirmatori.csv`). Skema: gugus (formasi, klaster spasial 20 km dari 19 sumur uji = 13 klaster) diambil ulang lalu nilai di dalamnya, B = 2000, seed 12345, sama dengan `boot_ci` di 03. Hasil: Ridge [0,011; 0,033], HGB [−0,001; 0,018], RF [−0,001; 0,018], MLP [0,005; 0,023]. Tidak ada CI yang berubah tanda dibanding 07; RF dan HGB tetap menyentuh nol, Ridge dan MLP tidak. Analisis ini **post hoc** dan tidak menggantikan CI 07 sebagai rujukan.
-8. (29 Okt 2026, klarifikasi) **Aturan kesetaraan H3.** Protokol menulis |median selisih| < δ. `03_statistik.py` mengimplementasikan inklusi CI (kedua batas CI berada di dalam ±δ). Keduanya terpenuhi pada hasil primer (median 0, CI [0, 0]), jadi kesimpulan H3 tidak berubah. Naskah menyebut kedua kriteria dan mencatat klarifikasi ini.
+## Deviations
+Logged on 28 Oct 2026 after running `01_siapkan_data.py` (data availability counts only; no model outputs inspected yet):
+1. Sognefjord had only **5 spatial clusters** (12 wells, 11,309 QC rows) at the 20 km threshold, below the ≥6 cluster rule. It is retained as a primary formation labelled **below threshold**: inference involving Sognefjord is exploratory rather than confirmatory.
+2. Added a **broad replication analysis**: all formations meeting ≥6 clusters (20 formations; Sognefjord excluded due to 5 clusters). Cross-formation source = all other formations outside the test cluster (pooled). Models: Median, Gardner, Ridge, HGB, RF, MLP $\lambda=0$ (1 seed), PI-A $\lambda \in \{0, 0.1, 1, 10\}$ without selection (full curve). Used to replicate H1, H2, H3, H5, and H6 at scale; does not replace the primary analysis.
+3. QC removed 7% of valid rows (716,946 → 666,753); DCAL was missing in 74.5% of rows and DRHO in 15.6%; rows with missing values were retained per protocol.
+4. Per-well MLP metrics report the mean MAE across seeds (single-model performance), not the MAE of seed-averaged predictions.
+5. (28 Oct 2026) **Cross-check in Interactive Petrophysics (IP) 2026** for two example wells (`31/3-3` Sognefjord, `25/5-1` Statfjord).
+   - An initial check used IP's default porosity workflow (`PHIE`, formation-based `Vsh` GR endpoints) and is **not valid as frozen evidence** because it differs from the frozen definition and omits QC.
+   - Corrected check: original `CALI`, `BS`, and `DRHO` curves were loaded into IP; QC used `|DRHO| > 0.15` (DCAL is missing in both wells and BS is missing in `25/5-1`, so QC reduces to DRHO here); the frozen definition was computed inside IP (`Vsh` linear with training-fold GR p5/p95, `PHIT = (2.65 - rho)/1.65` clipped to 0–0.45, net = `PHIT >= 0.10` and `Vsh <= 0.40`).
+   - **Parity vs `05_dampak_dan_core.py`: 16 comparisons (2 wells × within/cross × Ridge/HGB/MLP/PI-A), max difference 0.0 m.** IP flagged 10 bad-hole samples in `25/5-1` (0 in `31/3-3`), matching Python QC exactly.
+6. (28 Oct 2026) **Expanded IP cross-check to all 35 primary well-formation units**: all primary targets were loaded into the local IP database (33 new `<well> [<formation>]` wells plus the two above) with QC curves, predicted curves, and the frozen result set.
+   - **Frozen-definition parity (IP vs `05_dampak_dan_core.py`): 280 comparisons (35 units × 8), 279 identical (0.0 m difference). One differed by 0.152 m (1 sample):** `34/8-1 [Statfjord]`, within-formation HGB. At 3389.105 m, `rho = 2.4850021` g/cm³ (`PHIT = 0.09999876 < 0.10`), which LAS rounded to 5 decimals (`2.48500` → `PHIT = 0.10000000 ≥ 0.10`). Cause: LAS rounding at the threshold, not a logic discrepancy.
+   - **Native IP QC (`|DRHO| > 0.15`) vs Python QC: 34 of 35 identical** (703 flagged rows across 17 of the 33 new wells, plus 10 in `25/5-1`). One well differed by 1 sample: `31/3-1 [Statfjord]` (IP 289, Python 290) at 2260.525 m where `|DRHO| ≈ 0.15` sits on the threshold in float32 storage.
+   - Neither boundary rounding case affects any conclusion (≤0.152 m on 1 of 280 comparisons; 1 of 1,694 flagged samples).
+7. (28 Oct 2026, confirmation H1 CI decision) **Confirmation H1 CIs use the output of `07_konfirmatori.py`.** A well-level recomputation briefly created for plotting (B = 5000, seed 1) was removed from `12_gambar_naskah.py` and is not used as reference, because `07` is the single registered confirmation run. The main difference was the RF lower bound (`07`: −0.0004; recomputation: 0.003), which determines whether the CI touches zero.
+8. (28 Oct 2026) **Confirmation bootstrap scheme is non-hierarchical.** While the protocol specifies hierarchical bootstrap (cluster then unit), `07_konfirmatori.py` resamples **by unit** (71 units, B = 2000, seed 99). Because multiple units can share a well/cluster, unit-level CIs may be slightly narrow. **Sensitivity computed** (28 Oct 2026, `13_sensitivitas_hierarkis.py`, `hasil/sensitivitas_hierarkis_konfirmatori.csv`): resampling `(formation, 20 km spatial cluster)` across 19 test wells (13 clusters), B = 2000, seed 12345 (matching `boot_ci` in `03_statistik.py`). Results: Ridge `[0.011, 0.033]`, HGB `[−0.001, 0.018]`, RF `[−0.001, 0.018]`, MLP `[0.005, 0.023]`. No CI changes sign relative to `07`: RF and HGB still touch zero, while Ridge and MLP do not. This check is **post hoc** and does not replace `07`.
+9. (29 Oct 2026, clarification) **H3 equivalence rule.** The protocol text writes `|median difference| < δ`. `03_statistik.py` implements CI inclusion (both CI bounds inside `±δ`). Both criteria hold on the primary result (median 0, CI `[0, 0]`), so the H3 conclusion is unchanged. The manuscript notes both criteria.

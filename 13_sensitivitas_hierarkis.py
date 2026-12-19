@@ -1,10 +1,10 @@
-"""Sensitivitas post hoc: CI H1 konfirmasi dengan bootstrap hierarkis (gugus spasial lalu unit).
+"""Post hoc sensitivity: confirmation H1 CIs with hierarchical bootstrap (spatial cluster then unit).
 
-Bukan bagian protokol beku. Skrip ini tidak menjalankan ulang model: hanya membaca
-hasil/metrik_konfirmatori.csv dan koordinat sumur uji dari data_cache/. Skema bootstrap
-mengikuti 03_statistik.py (boot_ci): gugus (formasi, klaster spasial) diambil ulang,
-lalu nilai di dalam gugus diambil ulang. B dan seed sama dengan 03 (2000, 12345).
-Pembanding: CI 07_konfirmatori.py (resampling unit datar, seed 99), dibaca dari hipotesis_konfirmatori.txt.
+Not part of the frozen protocol. Reads only hasil/metrik_konfirmatori.csv and test-well
+coordinates from data_cache/ without rerunning models. The bootstrap matches 03_statistik.py
+(boot_ci): resample (formation, spatial cluster) groups, then resample values within each
+group (B=2000, seed=12345). Reference comparison: unit-level CI from 07_konfirmatori.py
+(seed=99), read from hipotesis_konfirmatori.txt.
 """
 import re
 
@@ -20,7 +20,7 @@ H = L.OUT
 mk = pd.read_csv(H / "metrik_konfirmatori.csv")
 key = ["set", "well", "form"]
 
-# Koordinat sumur uji: pakai set uji yang sama dengan 07 (QC, tanpa nama yang tumpang tindih dengan dev).
+# Test-well coordinates: same test set as script 07 (QC-passing, no well-name overlap with dev).
 dev = pd.read_pickle(L.CACHE / "dev.pkl")
 dev_wells = set(dev[dev.qc].WELL)
 tests = []
@@ -32,12 +32,12 @@ tests = tests[~tests.WELL.isin(dev_wells)]
 used = set(mk.well)
 cl = L.spatial_clusters(tests[tests.WELL.isin(used)])
 missing = used - set(cl)
-assert not missing, f"sumur tanpa koordinat: {missing}"
-print(f"sumur uji {len(used)}, klaster spasial {len(set(cl.values()))} (ambang {L.CLUSTER_KM} km)")
+assert not missing, f"wells missing coordinates: {missing}"
+print(f"test wells {len(used)}, spatial clusters {len(set(cl.values()))} (threshold {L.CLUSTER_KM} km)")
 
 
 def boot_ci(d):
-    """Sama dengan 03_statistik.boot_ci: resample (formasi, klaster) lalu nilai di dalamnya."""
+    """Matches 03_statistik.boot_ci: resample (formation, cluster) groups then values inside."""
     grp = {k: v for k, v in d.groupby(["form", "cluster"])["diff"]}
     keys = list(grp)
     out = np.empty(B)
@@ -48,7 +48,7 @@ def boot_ci(d):
     return float(np.percentile(out, 2.5)), float(np.percentile(out, 97.5))
 
 
-# Batas 07 (datar, per unit) untuk pembanding.
+# Script 07 bounds (flat, per unit) for comparison.
 pat = re.compile(r"H1 (\w+): n=(\d+) median\(cross-within\)=(-?[\d.]+) CI\[(-?[\d.]+),(-?[\d.]+)\]")
 flat = {}
 for line in open(H / "hipotesis_konfirmatori.txt", encoding="utf-8"):
